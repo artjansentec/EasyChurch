@@ -21,7 +21,13 @@ Ferramenta gratuita para organizar a vida da igreja: **escalas de domingo, event
 
 ## 🎨 Design
 
-Telas v1 (celular) no Figma: **[EasyChurch no Figma](https://www.figma.com/design/VqkQajk3YH8Tve9oIvuvxw/EasyChurch)**
+Telas no Figma: **[EasyChurch no Figma](https://www.figma.com/design/VqkQajk3YH8Tve9oIvuvxw/EasyChurch)**
+
+- **Celular (v1):** 7 telas abaixo.
+- **Computador (v1):** Escala, Pessoas (matriz de preferências), Agenda (calendário + evento com banner) e Avisos, em **tema claro** e **tema escuro**.
+- **Identidade visual:** fundo branco gelo `#F7F5F0`, dourado `#B8913A` (escuro: `#D4AF5A`), texto grafite `#1E2230`, títulos em *Playfair Display* e textos em *Inter*. Banners em azul-noite `#1F2433` com dourado. O modo escuro fica num botão no menu lateral.
+
+Telas de celular:
 
 | # | Tela | O que faz |
 |---|---|---|
