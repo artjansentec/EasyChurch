@@ -81,3 +81,22 @@ describe("substituir", () => {
     expect(() => substituir({ escalacao: vaga, doDia: [vaga], contexto: ctx, historico: [] })).toThrow();
   });
 });
+
+describe("opcoesDeTroca e escolha manual", () => {
+  it("lista o previsto à parte e deixa o coordenador escolher outra pessoa", async () => {
+    const { opcoesDeTroca } = await import("@/domain/escala/substituir");
+    const ctx = contexto({ A: { leitura: "gosta" }, B: { leitura: "gosta" }, C: { leitura: "pode" } });
+    const vaga = {
+      id: 1, data: DOMINGO, funcaoId: F.leitura, vaga: 1,
+      pessoaId: ctx.id("A"), backupPessoaId: ctx.id("B"), origem: "auto" as const, travada: false,
+    };
+    const o = opcoesDeTroca({ escalacao: vaga, doDia: [vaga], contexto: ctx, historico: [] });
+    expect(o.previsto?.pessoaId).toBe(ctx.id("B"));
+    expect(o.outras.map((x) => x.pessoaId)).toEqual([ctx.id("C")]);
+
+    const r = substituir({ escalacao: vaga, doDia: [vaga], contexto: ctx, historico: [], escolhidoId: ctx.id("C") });
+    expect(r.entrou).toBe(ctx.id("C"));
+    expect(r.eraBackupPrevisto).toBe(false);
+    expect(r.atualizada.backupPessoaId).toBe(ctx.id("B"));
+  });
+});

@@ -1,0 +1,43 @@
+import { Cruz } from "./marca";
+import { cx } from "./ui";
+
+/**
+ * Banner no estilo do Figma (azul-noite com dourado). Por enquanto é HTML;
+ * na Fase 3 vira imagem para baixar (Vercel OG).
+ */
+export function Banner({
+  chamada,
+  titulo,
+  quando,
+  rodape,
+  grande = false,
+}: {
+  chamada: string;
+  titulo: string;
+  quando: string;
+  rodape?: string;
+  grande?: boolean;
+}) {
+  return (
+    <div
+      className={cx(
+        "relative overflow-hidden rounded-2xl bg-noite text-white",
+        grande ? "aspect-[4/5] p-8 lg:p-10" : "p-5",
+      )}
+    >
+      <div className="absolute -top-16 -right-16 size-48 rounded-full border-[18px] border-[#d4af5a]/15" />
+      <p className={cx("font-bold tracking-[0.2em] text-[#d4af5a] uppercase", grande ? "text-sm" : "text-xs")}>{chamada}</p>
+      <p className={cx("mt-2 font-titulo leading-tight font-bold", grande ? "text-5xl lg:text-6xl" : "text-[26px]")}>{titulo}</p>
+      <p className={cx("mt-4 inline-flex items-center gap-2 font-bold", grande ? "text-base" : "text-sm")}>
+        <span className="size-2 rounded-full bg-[#d4af5a]" />
+        {quando}
+      </p>
+      {rodape && (
+        <div className={cx("flex items-center gap-2 text-sm text-white/80", grande ? "absolute bottom-8 left-8 lg:bottom-10 lg:left-10" : "mt-4")}>
+          <Cruz className="scale-75" />
+          {rodape}
+        </div>
+      )}
+    </div>
+  );
+}

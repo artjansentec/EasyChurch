@@ -1,18 +1,63 @@
 @import "tailwindcss";
 
-/* Estilo provisório. O visual definitivo virá do desenho das telas. */
+/* Tema escuro por classe no <html> (botão "Modo escuro"). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Identidade visual do Figma (README > Design). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --fundo: #f7f5f0;
+  --superficie: #ffffff;
+  --borda: #e7e2d7;
+  --texto: #1e2230;
+  --suave: #6e7180;
+  --dourado: #b8913a;
+  --dourado-texto: #8a6a22;
+  --dourado-claro: #f3ead6;
+  --verde: #2e8b57;
+  --verde-claro: #e3f2e8;
+  --vermelho: #c0504d;
+  --vermelho-claro: #f8e1e0;
+  --whats: #e4f4dc;
+  --noite: #1f2433;
+}
+
+.dark {
+  --fundo: #12141c;
+  --superficie: #1b1e29;
+  --borda: #2c3040;
+  --texto: #ece8df;
+  --suave: #9a9dab;
+  --dourado: #d4af5a;
+  --dourado-texto: #d4af5a;
+  --dourado-claro: #352d1d;
+  --verde: #6cc38f;
+  --verde-claro: #1f3a2b;
+  --vermelho: #e48a87;
+  --vermelho-claro: #3d2424;
+  --whats: #1f3324;
+  --noite: #0d0f16;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-borda: var(--borda);
+  --color-texto: var(--texto);
+  --color-suave: var(--suave);
+  --color-dourado: var(--dourado);
+  --color-dourado-texto: var(--dourado-texto);
+  --color-dourado-claro: var(--dourado-claro);
+  --color-verde: var(--verde);
+  --color-verde-claro: var(--verde-claro);
+  --color-vermelho: var(--vermelho);
+  --color-vermelho-claro: var(--vermelho-claro);
+  --color-whats: var(--whats);
+  --color-noite: var(--noite);
+  --font-sans: var(--font-inter);
+  --font-titulo: var(--font-playfair);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
 }

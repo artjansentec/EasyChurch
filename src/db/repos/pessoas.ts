@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, eq, gte, ilike, inArray, lte, or } from "drizzle-orm";
 import type { DataISO, Nivel } from "@/domain/tipos";
 import { db, schema as s } from "../client";
 
@@ -75,4 +75,29 @@ export async function adicionarIndisponibilidade(
 
 export async function removerIndisponibilidade(id: number) {
   await db().delete(s.indisponibilidades).where(eq(s.indisponibilidades.id, id));
+}
+
+/** Lista para a tela Pessoas: preferências de cada um e quantas vezes serviu desde `desde`. */
+export async function listarPessoasComResumo(desde: DataISO, ate: DataISO, busca?: string) {
+  const pessoas = await listarPessoas(busca);
+  if (pessoas.length === 0) return [];
+  const ids = pessoas.map((p) => p.id);
+  const [prefs, vezes] = await Promise.all([
+    db()
+      .select({ pessoaId: s.preferencias.pessoaId, funcaoId: s.preferencias.funcaoId, nivel: s.preferencias.nivel })
+      .from(s.preferencias)
+      .where(inArray(s.preferencias.pessoaId, ids)),
+    db()
+      .select({ pessoaId: s.escalacoes.pessoaId, total: count() })
+      .from(s.escalacoes)
+      .where(and(inArray(s.escalacoes.pessoaId, ids), gte(s.escalacoes.data, desde), lte(s.escalacoes.data, ate)))
+      .groupBy(s.escalacoes.pessoaId),
+  ]);
+  return pessoas.map((p) => ({
+    ...p,
+    preferencias: Object.fromEntries(
+      prefs.filter((x) => x.pessoaId === p.id).map((x) => [x.funcaoId, x.nivel]),
+    ) as Record<number, Nivel>,
+    vezesRecentes: vezes.find((v) => v.pessoaId === p.id)?.total ?? 0,
+  }));
 }

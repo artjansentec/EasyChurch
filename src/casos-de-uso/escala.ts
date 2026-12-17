@@ -2,6 +2,7 @@ import "server-only";
 import { carregarContexto, carregarHistorico, listarFuncoes } from "@/db/repos/contexto";
 import * as repo from "@/db/repos/escala";
 import {
+  domingosEntre,
   hojeBrasilia,
   primeiroDiaDoMes,
   proximoDomingo,
@@ -11,7 +12,7 @@ import { Regras, criarSorteio } from "@/domain/escala/candidatos";
 import { HistoricoCarga } from "@/domain/escala/carga";
 import { avaliarEdicao } from "@/domain/escala/editar";
 import { escolherBackup, gerarEscala } from "@/domain/escala/gerar";
-import { substituir } from "@/domain/escala/substituir";
+import { opcoesDeTroca, substituir } from "@/domain/escala/substituir";
 import { textoAvisoSubstituto, textoEscala, textoEscalaDoMes } from "@/domain/mensagem/escala";
 import { OPCOES_PADRAO, type Alerta, type DataISO } from "@/domain/tipos";
 
@@ -54,11 +55,31 @@ export async function escalaDoDomingo(data: DataISO = proximoDomingo(hojeBrasili
     repo.domingosComCulto(data, data),
   ]);
   const temCulto = comCulto.length > 0;
+  const nome = (id: number | null) => {
+    const p = contexto.pessoas.find((x) => x.id === id);
+    return p ? p.apelido || p.nome : null;
+  };
+  // Uma linha por função, com as vagas (Ajudantes têm duas).
+  const linhas = contexto.funcoes.map((funcao) => ({
+    funcao,
+    vagas: escalacoes
+      .filter((e) => e.funcaoId === funcao.id)
+      .map((e) => ({
+        id: e.id!,
+        vaga: e.vaga,
+        pessoa: nome(e.pessoaId),
+        backup: nome(e.backupPessoaId),
+        travada: e.travada,
+        origem: e.origem,
+      })),
+  }));
   return {
     data,
     temCulto,
     escalacoes,
-    texto: temCulto ? textoEscala({ data, ...contexto, escalacoes }) : null,
+    linhas,
+    gerada: escalacoes.length > 0,
+    texto: temCulto && escalacoes.length > 0 ? textoEscala({ data, ...contexto, escalacoes }) : null,
   };
 }
 
@@ -82,7 +103,7 @@ export async function escalaDoMes(mes: string) {
 }
 
 /** Falta: o backup assume, um novo backup é escolhido e o aviso volta pronto. */
-export async function registrarFalta(escalacaoId: number, coordenadorId: number) {
+export async function registrarFalta(escalacaoId: number, coordenadorId: number, escolhidoId?: number) {
   const escalacao = await repo.buscarEscalacao(escalacaoId);
   if (!escalacao) throw new ErroDeRegra("Vaga não encontrada.");
   if (escalacao.pessoaId === null) throw new ErroDeRegra("Essa vaga ainda não tem ninguém escalado.");
@@ -99,7 +120,10 @@ export async function registrarFalta(escalacaoId: number, coordenadorId: number)
     fim: escalacao.data,
   });
 
-  const r = substituir({ escalacao, doDia, contexto, historico, opcoes: { semente: Date.now() } });
+  if (escolhidoId !== undefined && !contexto.pessoas.some((p) => p.id === escolhidoId && p.ativo)) {
+    throw new ErroDeRegra("Pessoa não encontrada.");
+  }
+  const r = substituir({ escalacao, doDia, contexto, historico, escolhidoId, opcoes: { semente: Date.now() } });
   await repo.salvarSubstituicao({ ...r, coordenadorId });
 
   const funcao = contexto.funcoes.find((f) => f.id === escalacao.funcaoId)!;
@@ -116,6 +140,61 @@ export async function registrarFalta(escalacaoId: number, coordenadorId: number)
         })
       : null,
   };
+}
+
+/** Dados da tela "Trocar pessoa": titular, backup previsto e outras opções. */
+export async function dadosDaTroca(escalacaoId: number) {
+  const escalacao = await repo.buscarEscalacao(escalacaoId);
+  if (!escalacao) return null;
+  const [contexto, doDia, historico] = await Promise.all([
+    carregarContexto(),
+    repo.listarEscalacoes(escalacao.data, escalacao.data),
+    carregarHistorico(escalacao.data),
+  ]);
+  const o = opcoesDeTroca({ escalacao, doDia, contexto, historico });
+  const nome = (id: number | null) => {
+    const p = contexto.pessoas.find((x) => x.id === id);
+    return p ? p.apelido || p.nome : null;
+  };
+  const comNome = <T extends { pessoaId: number }>(x: T) => ({ ...x, nome: nome(x.pessoaId)! });
+  return {
+    escalacao,
+    funcao: contexto.funcoes.find((f) => f.id === escalacao.funcaoId)!,
+    titular: nome(escalacao.pessoaId),
+    passou: escalacao.data < hojeBrasilia(),
+    janelaSemanas: OPCOES_PADRAO.janelaSemanas,
+    previsto: o.previsto ? comNome(o.previsto) : null,
+    outras: o.outras.map(comNome),
+  };
+}
+
+export type StatusDomingo = "sem_culto" | "nao_gerada" | "incompleta" | "proximo" | "completa";
+
+/** Domingos do mês com o status de cada um (lista lateral da tela Escala e Agenda). */
+export async function resumoDoMes(mes: string) {
+  const inicio = primeiroDiaDoMes(`${mes}-01`);
+  const fim = ultimoDiaDoMes(inicio);
+  const [funcoes, escalacoes, comCulto, marcados] = await Promise.all([
+    listarFuncoes(),
+    repo.listarEscalacoes(inicio, fim),
+    repo.domingosComCulto(inicio, fim),
+    repo.listarDomingosMarcados(inicio, fim),
+  ]);
+  const vagasPorDomingo = funcoes.reduce((t, f) => t + f.qtdPorDomingo, 0);
+  const proximo = proximoDomingo(hojeBrasilia());
+  return domingosEntre(inicio, fim).map((data) => {
+    const marcado = marcados.find((m) => m.data === data);
+    const doDia = escalacoes.filter((e) => e.data === data);
+    const preenchidas = doDia.filter((e) => e.pessoaId !== null).length;
+    const faltam = vagasPorDomingo - preenchidas;
+    let status: StatusDomingo;
+    if (!comCulto.includes(data)) status = "sem_culto";
+    else if (doDia.length === 0) status = "nao_gerada";
+    else if (faltam > 0) status = "incompleta";
+    else if (data === proximo) status = "proximo";
+    else status = "completa";
+    return { data, status, faltam, observacao: marcado?.observacao ?? null };
+  });
 }
 
 /** Troca manual: sempre aceita, trava a vaga e devolve os avisos de regra. */

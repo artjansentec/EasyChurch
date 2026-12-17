@@ -10,6 +10,6 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // Tudo, menos login, APIs (têm a própria proteção) e arquivos estáticos.
-  matcher: ["/((?!login|api|_next/static|_next/image|favicon.ico).*)"],
+  // Tudo, menos login, APIs (têm a própria proteção) e arquivos estáticos (com extensão).
+  matcher: ["/((?!login|api|_next/static|_next/image|favicon.ico|.*\\.[a-z0-9]+$).*)"],
 };

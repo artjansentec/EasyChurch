@@ -1,0 +1,53 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+import * as repo from "@/db/repos/eventos";
+import { exigirPermissao } from "@/lib/auth";
+import { executar, zData, zId } from "./resultado";
+
+// Eventos da igreja (Agenda). Os horários são de Brasília (-03:00).
+
+const zEvento = z.object({
+  titulo: z.string().trim().min(1, "Informe o título").max(120),
+  data: zData,
+  hora: z.string().regex(/^\d{2}:\d{2}$/, "Hora inválida (use HH:MM)"),
+  local: z.string().trim().max(120).optional(),
+  descricao: z.string().trim().max(1000).optional(),
+});
+
+function paraBanco(d: z.infer<typeof zEvento>) {
+  return {
+    titulo: d.titulo,
+    inicio: new Date(`${d.data}T${d.hora}:00-03:00`),
+    local: d.local || null,
+    descricao: d.descricao || null,
+  };
+}
+
+export async function criarEventoAction(input: z.input<typeof zEvento>) {
+  return executar(async () => {
+    await exigirPermissao("escala");
+    const id = await repo.criarEvento(paraBanco(zEvento.parse(input)));
+    refresh();
+    return { id };
+  });
+}
+
+export async function atualizarEventoAction(input: { id: number } & z.input<typeof zEvento>) {
+  return executar(async () => {
+    await exigirPermissao("escala");
+    const { id, ...resto } = zEvento.extend({ id: zId }).parse(input);
+    await repo.atualizarEvento(id, paraBanco(resto));
+    refresh();
+  });
+}
+
+export async function removerEventoAction(input: { id: number }) {
+  return executar(async () => {
+    await exigirPermissao("escala");
+    const { id } = z.object({ id: zId }).parse(input);
+    await repo.removerEvento(id);
+    refresh();
+  });
+}

@@ -12,6 +12,8 @@ export interface EntradaSubstituicao {
   /** Contexto já com a indisponibilidade de quem faltou. */
   contexto: Contexto;
   historico: Atribuicao[];
+  /** Pessoa escolhida pelo coordenador. Sem ela, o backup previsto assume. */
+  escolhidoId?: number;
   opcoes?: Partial<Opcoes>;
 }
 
@@ -55,9 +57,14 @@ export function substituir(entrada: EntradaSubstituicao): ResultadoSubstituicao 
     regras.nivel(previsto, funcaoId) !== "nunca" &&
     regras.frequenciaParaAcumular(funcoesNoDia.get(previsto) ?? [], funcaoId) !== null;
 
-  const entrou = previstoServe
-    ? previsto
-    : escolherBackup(regras, { data, funcaoId, titular: saiu, funcoesNoDia, historico, sorteio });
+  const escolhido = entrada.escolhidoId;
+  if (escolhido !== undefined && escolhido === saiu) throw new Error("Escolha outra pessoa.");
+  const entrou =
+    escolhido !== undefined
+      ? escolhido
+      : previstoServe
+        ? previsto
+        : escolherBackup(regras, { data, funcaoId, titular: saiu, funcoesNoDia, historico, sorteio });
 
   if (entrou === null) alertas.push({ data, funcaoId, vaga, tipo: "vaga_vazia" });
   else funcoesNoDia.set(entrou, [...(funcoesNoDia.get(entrou) ?? []), funcaoId]);
@@ -103,7 +110,49 @@ export function substituir(entrada: EntradaSubstituicao): ResultadoSubstituicao 
     outras,
     saiu,
     entrou,
-    eraBackupPrevisto: previstoServe,
+    eraBackupPrevisto: entrou !== null && entrou === previsto,
     alertas,
   };
+}
+
+export interface OpcaoDeTroca {
+  pessoaId: number;
+  nivel: "gosta" | "pode";
+  /** Vezes na função dentro da janela de carga. */
+  vezesNaFuncao: number;
+  /** true se já tem outra função no dia (usaria uma combinação). */
+  acumula: boolean;
+}
+
+/** Quem pode assumir a vaga, melhor primeiro. O backup previsto vem à parte. */
+export function opcoesDeTroca(entrada: Omit<EntradaSubstituicao, "escolhidoId">): {
+  previsto: OpcaoDeTroca | null;
+  outras: OpcaoDeTroca[];
+} {
+  const { escalacao, doDia, contexto } = entrada;
+  const opcoes = { ...OPCOES_PADRAO, ...entrada.opcoes };
+  const regras = new Regras(contexto, opcoes);
+  const historico = new HistoricoCarga(entrada.historico);
+  const funcoesNoDia = new Map<number, number[]>();
+  for (const e of doDia) {
+    if ((e.funcaoId === escalacao.funcaoId && e.vaga === escalacao.vaga) || e.pessoaId === null) continue;
+    funcoesNoDia.set(e.pessoaId, [...(funcoesNoDia.get(e.pessoaId) ?? []), e.funcaoId]);
+  }
+  const excluir = new Set(escalacao.pessoaId !== null ? [escalacao.pessoaId] : []);
+  const { livres, combinaveis } = regras.classificar({
+    data: escalacao.data,
+    funcaoId: escalacao.funcaoId,
+    funcoesNoDia,
+    excluir,
+    historico,
+    sorteio: criarSorteio(opcoes.semente),
+  });
+  const todas = [...livres, ...combinaveis].map((c) => ({
+    pessoaId: c.pessoaId,
+    nivel: c.nivel,
+    vezesNaFuncao: c.carga.naFuncao,
+    acumula: c.frequencia !== null,
+  }));
+  const previsto = todas.find((o) => o.pessoaId === escalacao.backupPessoaId) ?? null;
+  return { previsto, outras: todas.filter((o) => o !== previsto) };
 }

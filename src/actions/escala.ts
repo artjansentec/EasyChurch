@@ -34,11 +34,13 @@ export async function escalaDoMesAction(input: { mes: string }) {
   });
 }
 
-export async function registrarFaltaAction(input: { escalacaoId: number }) {
+export async function registrarFaltaAction(input: { escalacaoId: number; escolhidoId?: number }) {
   return executar(async () => {
     const u = await exigirPermissao("escala");
-    const { escalacaoId } = z.object({ escalacaoId: zId }).parse(input);
-    const r = await escala.registrarFalta(escalacaoId, u.id);
+    const { escalacaoId, escolhidoId } = z
+      .object({ escalacaoId: zId, escolhidoId: zId.optional() })
+      .parse(input);
+    const r = await escala.registrarFalta(escalacaoId, u.id, escolhidoId);
     refresh();
     return r;
   });

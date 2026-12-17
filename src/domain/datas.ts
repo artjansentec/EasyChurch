@@ -68,3 +68,35 @@ export function ultimoDiaDoMes(d: DataISO): DataISO {
   x.setUTCDate(0);
   return paraISO(x);
 }
+
+const MESES = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+];
+
+export function nomeMes(d: DataISO): string {
+  return MESES[Number(d.slice(5, 7)) - 1];
+}
+
+/** "Dezembro de 2026" */
+export function mesPorExtenso(d: DataISO): string {
+  const m = nomeMes(d);
+  return `${m[0].toUpperCase()}${m.slice(1)} de ${d.slice(0, 4)}`;
+}
+
+/** "20 de dezembro" */
+export function diaPorExtenso(d: DataISO): string {
+  return `${Number(d.slice(8, 10))} de ${nomeMes(d)}`;
+}
+
+/** "dez" */
+export function mesCurto(d: DataISO): string {
+  return nomeMes(d).slice(0, 3);
+}
+
+/** "2027-01" a partir de "2026-12" e +1. */
+export function somarMeses(mes: string, n: number): string {
+  const x = paraData(`${mes}-01`);
+  x.setUTCMonth(x.getUTCMonth() + n);
+  return paraISO(x).slice(0, 7);
+}
