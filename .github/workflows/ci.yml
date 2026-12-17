@@ -1,0 +1,77 @@
+name: CI
+
+# Fluxo: testes → build → deploy na Vercel (só se os testes passarem).
+#  - Pull request: deploy de prévia (link aparece no resumo da execução).
+#  - Push na main (ou execução manual na main): migração do banco + deploy de produção.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Testes e build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Verificar tipos
+        run: npm run typecheck
+      - name: Testes
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  deploy:
+    name: Deploy na Vercel
+    needs: testes
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Conferir segredos
+        id: segredos
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "Segredos da Vercel ainda não configurados: deploy pulado." >> "$GITHUB_STEP_SUMMARY"
+            echo "pronto=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "pronto=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.segredos.outputs.pronto == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.segredos.outputs.pronto == 'true'
+        with:
+          node-version: 22
+      - name: Definir ambiente
+        if: steps.segredos.outputs.pronto == 'true'
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "AMBIENTE=production" >> "$GITHUB_ENV"; echo "FLAG=--prod" >> "$GITHUB_ENV"
+          else
+            echo "AMBIENTE=preview" >> "$GITHUB_ENV"; echo "FLAG=" >> "$GITHUB_ENV"
+          fi
+      - name: Deploy
+        if: steps.segredos.outputs.pronto == 'true'
+        run: |
+          npm install --no-audit --no-fund
+          npm install -g vercel@latest
+          vercel pull --yes --environment=$AMBIENTE --token=$VERCEL_TOKEN
+          if [ "$AMBIENTE" = "production" ]; then
+            set -a; [ -f .vercel/.env.production.local ] && . .vercel/.env.production.local; set +a
+            npm run db:migrate
+          fi
+          vercel build $FLAG --token=$VERCEL_TOKEN
+          URL=$(vercel deploy --prebuilt $FLAG --token=$VERCEL_TOKEN)
+          echo "Deploy ($AMBIENTE): $URL" >> "$GITHUB_STEP_SUMMARY"

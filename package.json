@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "tsx scripts/limpar-schema-antigo.ts && drizzle-kit migrate && tsx scripts/seed.ts",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed-pessoas": "tsx scripts/seed-pessoas.ts"
@@ -41,5 +41,9 @@
     "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "description": "Automação gratuita de escalas, eventos e avisos da igreja",
+  "engines": {
+    "node": ">=20"
   }
 }
