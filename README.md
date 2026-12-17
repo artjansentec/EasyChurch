@@ -19,6 +19,22 @@ Ferramenta gratuita para organizar a vida da igreja: **escalas de domingo, event
 2. **Simples de usar.** Cadastrar uma pessoa ou trocar alguém na escala deve levar segundos.
 3. **Sem risco para o WhatsApp.** Apenas a API oficial da Meta. Nada de bots não oficiais.
 
+## 🎨 Design
+
+Telas v1 (celular) no Figma: **[EasyChurch no Figma](https://www.figma.com/design/VqkQajk3YH8Tve9oIvuvxw/EasyChurch)**
+
+| # | Tela | O que faz |
+|---|---|---|
+| 01 | Login | Entrada por link mágico no e-mail (só coordenadores) |
+| 02 | Escala | Próximo domingo, funções, backups, Copiar texto, Gerar meses |
+| 03 | Trocar pessoa | Substituição pelo backup previsto, sem expor o motivo |
+| 04 | Pessoas | Lista com as funções que cada um gosta |
+| 05 | Cadastro de pessoa | Gosta / Pode / Nunca por função, datas indisponíveis, contato |
+| 06 | Agenda e eventos | Domingos, eventos, exceções e lembretes |
+| 07 | Avisos | Banner + texto pronto para a Comunidade do WhatsApp |
+
+> Os nomes nas telas são fictícios.
+
 ## Tecnologias (planejadas)
 
 | Parte | Ferramenta | Plano |
