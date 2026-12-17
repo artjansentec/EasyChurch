@@ -2,7 +2,7 @@ name: CI
 
 # Fluxo: testes → build → deploy na Vercel (só se os testes passarem).
 #  - Pull request: deploy de prévia (link aparece no resumo da execução).
-#  - Push na main: migração do banco + deploy de produção.
+#  - Push na main (ou execução manual na main): migração do banco + deploy de produção.
 on:
   push:
     branches: [main]
@@ -57,7 +57,7 @@ jobs:
       - name: Definir ambiente
         if: steps.segredos.outputs.pronto == 'true'
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             echo "AMBIENTE=production" >> "$GITHUB_ENV"; echo "FLAG=--prod" >> "$GITHUB_ENV"
           else
             echo "AMBIENTE=preview" >> "$GITHUB_ENV"; echo "FLAG=" >> "$GITHUB_ENV"
