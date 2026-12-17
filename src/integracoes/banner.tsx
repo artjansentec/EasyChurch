@@ -1,0 +1,87 @@
+import "server-only";
+import { ImageResponse } from "next/og";
+import { IGREJA } from "@/config/igreja";
+
+// Banner em imagem (1080×1350, formato retrato que o WhatsApp mostra bem).
+// Mesmo visual do componente <Banner>: azul-noite, dourado, Playfair Display e Inter.
+
+const LARGURA = 1080;
+const ALTURA = 1350;
+const NOITE = "#1F2433";
+const DOURADO = "#D4AF5A";
+
+/** Baixa só as letras usadas, direto do Google Fonts (grátis, sem guardar arquivo no projeto). */
+async function fonte(familia: string, peso: number, texto: string): Promise<ArrayBuffer> {
+  const url = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(familia)}:wght@${peso}&text=${encodeURIComponent(texto)}`;
+  const css = await (await fetch(url, { cache: "force-cache" })).text();
+  const arquivo = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
+  if (!arquivo) throw new Error(`Fonte ${familia} indisponível`);
+  return (await fetch(arquivo, { cache: "force-cache" })).arrayBuffer();
+}
+
+export async function imagemBanner(args: { chamada: string; titulo: string; quando: string; nomeArquivo: string }) {
+  const { chamada, titulo, quando, nomeArquivo } = args;
+  const rodape = IGREJA.nome;
+  const [playfair, inter] = await Promise.all([
+    fonte("Playfair Display", 700, titulo),
+    fonte("Inter", 700, `${chamada.toUpperCase()}${quando}${rodape}`),
+  ]);
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          backgroundColor: NOITE,
+          color: "white",
+          padding: 96,
+          position: "relative",
+          fontFamily: "Inter",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: -180,
+            right: -180,
+            width: 520,
+            height: 520,
+            borderRadius: 9999,
+            border: `48px solid rgba(212,175,90,0.15)`,
+          }}
+        />
+        <div style={{ fontSize: 34, letterSpacing: 8, color: DOURADO, fontWeight: 700 }}>{chamada.toUpperCase()}</div>
+        <div style={{ marginTop: 28, fontFamily: "Playfair Display", fontSize: 150, lineHeight: 1.05, fontWeight: 700 }}>
+          {titulo}
+        </div>
+        <div style={{ marginTop: 48, display: "flex", alignItems: "center", fontSize: 44, fontWeight: 700 }}>
+          <div style={{ width: 20, height: 20, borderRadius: 9999, backgroundColor: DOURADO, marginRight: 22 }} />
+          {quando}
+        </div>
+        <div style={{ marginTop: "auto", display: "flex", alignItems: "center", fontSize: 36, color: "rgba(255,255,255,0.8)" }}>
+          {/* Cruz do Figma (duas barras douradas) */}
+          <div style={{ position: "relative", width: 44, height: 44, marginRight: 22, display: "flex" }}>
+            <div style={{ position: "absolute", left: 17, top: 0, width: 11, height: 44, borderRadius: 2, backgroundColor: DOURADO }} />
+            <div style={{ position: "absolute", left: 0, top: 11, width: 44, height: 11, borderRadius: 2, backgroundColor: DOURADO }} />
+          </div>
+          {rodape}
+        </div>
+      </div>
+    ),
+    {
+      width: LARGURA,
+      height: ALTURA,
+      fonts: [
+        { name: "Playfair Display", data: playfair, weight: 700, style: "normal" },
+        { name: "Inter", data: inter, weight: 700, style: "normal" },
+      ],
+      headers: {
+        "Content-Disposition": `inline; filename="${nomeArquivo}.png"`,
+        "Cache-Control": "public, max-age=300",
+      },
+    },
+  );
+}

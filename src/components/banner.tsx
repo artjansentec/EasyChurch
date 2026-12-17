@@ -2,8 +2,8 @@ import { Cruz } from "./marca";
 import { cx } from "./ui";
 
 /**
- * Banner no estilo do Figma (azul-noite com dourado). Por enquanto é HTML;
- * na Fase 3 vira imagem para baixar (Vercel OG).
+ * Banner no estilo do Figma (azul-noite com dourado), para mostrar na tela.
+ * A versão em imagem para baixar fica em src/integracoes/banner.tsx.
  */
 export function Banner({
   chamada,

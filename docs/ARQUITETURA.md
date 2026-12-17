@@ -186,7 +186,7 @@ Gerar de novo um mês **só refaz vagas não travadas e futuras**. O passado nun
 | `GET /api/auth/verificar` | Quem clicou no link | Token de uso único, expira em 15 min |
 | `GET /api/cron/diario` | Vercel Cron | Cabeçalho `Authorization: Bearer CRON_SECRET` |
 | `GET/POST /api/whatsapp` | Meta | Verificação do webhook + assinatura `X-Hub-Signature-256` + número na lista de coordenadores |
-| `GET /api/banner/...` | Navegador e WhatsApp | Banner de evento: público. Banner de escala: URL assinada com validade (tem nomes) |
+| `GET /api/banner/...` | Navegador e WhatsApp | Público: os banners só mostram data, horário e título, sem nomes |
 
 As ações do painel (gerar, editar, falta) são **Server Actions**, que checam a permissão antes de chamar o domínio.
 
@@ -245,23 +245,29 @@ sequenceDiagram
 | `ENCRYPTION_KEY` | 1 |
 | `CRON_SECRET` | 2 |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | 4 |
-| `BANNER_SECRET` | 3 |
 
-## 11. Telas (apenas a lista, o visual vem depois)
+## 11. Telas (Figma: celular e computador, claro e escuro)
 
-| Tela | O que precisa ter | Fase |
+| Rota | Tela do Figma | O que faz |
 |---|---|---|
-| Login | Campo de e-mail → "enviamos um link" | 1 |
-| Início | Escala do próximo domingo, botão **Copiar**, alertas de vaga vazia | 1 |
-| Escala do mês | Grade domingo × função, gerar, editar uma vaga, travar, marcar falta, copiar | 1 |
-| Pessoas | Lista com busca, ativar/desativar | 1 |
-| Pessoa | Dados, **preferências** (✅ / ➖ / ❌ por função, com um toque) e datas indisponíveis | 1 |
-| Calendário | Marcar domingos sem culto | 1 |
-| Coordenadores | Quem entra no painel e quais números o bot aceita | 1 |
-| Eventos | Cadastro, banner, copiar aviso | 3 |
-| Conexões | Botão "Conectar conta Google da igreja" e status do WhatsApp | 2 / 4 |
+| `/login` | 01 Login | Pede o link de acesso por e-mail |
+| `/escala` | 02 Escala / Desktop · Escala | Domingos do mês, funções com backup, Trocar, prévia do WhatsApp, Copiar, Gerar meses |
+| `/escala/trocar/[id]` | 03 Trocar pessoa | Gaveta no celular: backup previsto, outras opções, confirmação e aviso |
+| `/pessoas` | 04 Pessoas / Desktop · Pessoas | Lista no celular; matriz de preferências no computador |
+| `/pessoas/[id]`, `/pessoas/nova` | 05 Cadastro de pessoa | Preferências, datas indisponíveis, contato |
+| `/agenda` | 06 Agenda / Desktop · Agenda | Calendário, eventos (criar, editar, apagar), domingos sem culto |
+| `/avisos` | 07 Avisos / Desktop · Avisos | Banner, texto e próximos lembretes |
+| `/configuracoes` | (sem desenho) | Coordenadores e permissões |
+| `/api/banner/escala/[data]`, `/api/banner/evento/[id]` | — | Banner em PNG 1080×1350 (público: não tem nomes) |
+| `/api/health` | — | App e banco no ar |
 
-Na Fase 1, as telas serão **funcionais e sem acabamento** (formulários e tabelas simples), feitas para serem substituídas pelo seu desenho sem mexer no domínio nem no banco.
+Componentes visuais em `src/components/`. Cores e fontes em `src/app/globals.css` (tokens do Figma, modo escuro pela classe `dark`).
+
+## 11.1 Desenvolvimento e publicação
+
+- **Local:** Postgres do computador (`DATABASE_URL` em `localhost`). O `src/db/client.ts` usa o driver `pg` nesse caso e o driver HTTP do Neon nos outros.
+  `npm run db:migrate` (limpa o rascunho antigo se existir, aplica as migrações e grava funções e combinações) e `npm run dev`.
+- **Publicação:** o GitHub Actions (`.github/workflows/ci.yml`) roda tipos, testes e build; na `main`, aplica `db:migrate` no Neon de produção e publica na Vercel. O deploy automático da Vercel pelo Git fica desligado (`vercel.json`).
 
 ## 12. Entregas por fase
 

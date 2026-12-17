@@ -33,8 +33,8 @@ Legenda: ✅ feito · 🔨 em andamento · ⏳ a fazer · 🙋 depende de você 
 - 🙋 Cadastrar as pessoas reais e as preferências
 - 🙋 Responder: a Oferta pode ser combinada com outra função? (hoje: não)
 - 🙋 Definir os coordenadores e a permissão de cada um
-- ⏳ "Trocar pessoa" no celular como gaveta que sobe de baixo (como no Figma)
-- ⏳ Atualizar `docs/ARQUITETURA.md` com as telas e o desenvolvimento local
+- ✅ "Trocar pessoa" no celular como gaveta que sobe de baixo (como no Figma)
+- ✅ `docs/ARQUITETURA.md` com as telas, o desenvolvimento local e a publicação
 
 ## Fase 2: Google Agenda e e-mail
 
@@ -46,8 +46,8 @@ Legenda: ✅ feito · 🔨 em andamento · ⏳ a fazer · 🙋 depende de você 
 
 ## Fase 3: banners
 
-- 🔨 Banner como imagem para baixar (escala de domingo e eventos)
-- ⏳ Link assinado para o banner da escala (tem nomes)
+- ✅ Banner como imagem para baixar (escala de domingo e eventos), botões "Baixar banner" e "Ver banner"
+- ✅ Banner da escala público: mostra só data e horário, sem nomes (dispensa link assinado)
 
 ## Fase 4: bot do WhatsApp
 

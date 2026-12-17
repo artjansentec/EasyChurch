@@ -4,7 +4,7 @@ import { resumoDoMes } from "@/casos-de-uso/escala";
 import { AlternarCulto } from "@/components/agenda/alternar-culto";
 import { FormEvento } from "@/components/agenda/form-evento";
 import { Banner } from "@/components/banner";
-import { BotaoLink, Cabecalho, Carregando, Cartao, cx, Rotulo } from "@/components/ui";
+import { BotaoLink, Cabecalho, Carregando, Cartao, classeBotao, cx, Rotulo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
 import { buscarEvento, listarEventos } from "@/db/repos/eventos";
 import {
@@ -157,9 +157,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
           <BotaoLink variante="secundario" href={`${base}&evento=${destaque.id}&editar=1`} className="flex-1">
             Editar
           </BotaoLink>
-          <BotaoLink variante="primario" href="/avisos" className="flex-1">
+          <a href={`/api/banner/evento/${destaque.id}`} target="_blank" className={classeBotao("primario", "flex-1")}>
             Ver banner
-          </BotaoLink>
+          </a>
         </div>
       )}
     </Cartao>

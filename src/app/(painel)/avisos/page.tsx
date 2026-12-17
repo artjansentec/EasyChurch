@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { escalaDoDomingo } from "@/casos-de-uso/escala";
 import { Banner } from "@/components/banner";
 import { BotaoCopiar } from "@/components/escala/botoes";
-import { AcoesCelular, Botao, Cabecalho, Carregando, Cartao, Selo } from "@/components/ui";
+import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, Selo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
 import { listarEventos } from "@/db/repos/eventos";
 import { diaPorExtenso, diasEntre, formatarBR, hojeBrasilia, paraData, somarDias } from "@/domain/datas";
@@ -70,10 +70,11 @@ async function Conteudo() {
       rodape={IGREJA.nome}
     />
   );
+  const urlBanner = `/api/banner/escala/${escala.data}`;
   const baixar = (
-    <Botao variante="secundario" disabled title="Na Fase 3 o banner vira imagem para baixar">
+    <a href={urlBanner} download={`escala-${escala.data}.png`} className={classeBotao("secundario")}>
       Baixar banner
-    </Botao>
+    </a>
   );
 
   return (
@@ -124,9 +125,9 @@ async function Conteudo() {
 
       <AcoesCelular>
         <BotaoCopiar texto={escala.texto} className="flex-1" />
-        <Botao variante="secundario" disabled className="flex-1">
+        <a href={urlBanner} download={`escala-${escala.data}.png`} className={classeBotao("secundario", "flex-1")}>
           Baixar banner
-        </Botao>
+        </a>
       </AcoesCelular>
     </>
   );

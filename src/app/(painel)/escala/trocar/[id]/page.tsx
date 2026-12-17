@@ -26,10 +26,13 @@ async function Conteudo({ params }: { params: PageProps<"/escala/trocar/[id]">["
 
   return (
     <div className="mx-auto max-w-lg">
-      <Link href={voltar} className="text-sm text-suave hover:text-texto">
+      {/* Celular: gaveta que sobe de baixo sobre um fundo escurecido (como no Figma). */}
+      <Link href={voltar} aria-label="Fechar" className="fixed inset-0 z-30 bg-noite/50 lg:hidden" />
+      <Link href={voltar} className="hidden text-sm text-suave hover:text-texto lg:inline">
         ‹ Voltar para a escala
       </Link>
-      <div className="mt-4 rounded-3xl border border-borda bg-superficie p-5 shadow-sm lg:p-7">
+      <div className="fixed inset-x-0 bottom-0 z-40 max-h-[88dvh] overflow-y-auto rounded-t-3xl border-t border-borda bg-superficie p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl lg:static lg:mt-4 lg:max-h-none lg:rounded-3xl lg:border lg:p-7 lg:shadow-sm">
+        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-borda lg:hidden" />
         <h1 className="text-xl font-bold">
           {titular ? "Trocar" : "Escalar"} {funcao.nome} · {formatarBR(escalacao.data).slice(0, 5)}
         </h1>
