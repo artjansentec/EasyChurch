@@ -86,13 +86,19 @@ src/
     schema.ts               # tabelas (Drizzle)
     client.ts               # conexão com o Neon
     repos/                  # leitura e gravação por assunto
-  services/                 # integrações externas (finas, sem regra)
-    google/agenda.ts
-    google/gmail.ts
-    whatsapp.ts
+  casos-de-uso/             # orquestra: lê do banco, chama o domínio, grava
+    escala.ts               # gerar, falta, editar, travar, textos
+    login.ts                # link mágico
+  actions/                  # Server Actions ("controllers"): validam com Zod e checam permissão
+  integracoes/              # serviços externos (finos, sem regra)
+    email.ts                # Fase 1: terminal em dev; Fase 2: Gmail
+    google/agenda.ts        # Fase 2
+    whatsapp.ts             # Fase 4
   lib/
-    auth.ts                 # sessão e verificação de permissão
+    auth.ts                 # usuário atual e verificação de permissão
+    session.ts              # cookie de sessão assinado
     env.ts                  # variáveis de ambiente validadas com Zod
+  proxy.ts                  # redireciona para /login sem cookie (checagem otimista)
 drizzle/                    # migrações geradas
 scripts/
   seed.ts                   # carrega funções e combinações (dados públicos)
@@ -100,7 +106,7 @@ scripts/
 tests/                      # testes do domínio
 ```
 
-Regra de dependência: `app` → `domain` / `db` / `services`. O `domain` **não importa** nada de `db`, `services` ou `app`.
+Regra de dependência: `app` → `actions` → `casos-de-uso` → `domain` / `db` / `integracoes`. O `domain` **não importa** nada de fora dele.
 
 ## 4. Modelo de dados
 
@@ -120,7 +126,7 @@ erDiagram
 | Tabela | Colunas principais | Observações |
 |---|---|---|
 | `pessoas` | id, nome, apelido_escala, telefone, email, ativo | `apelido_escala` é o nome que aparece na mensagem ("Tiago G") |
-| `funcoes` | id, nome, slug, emoji, qtd_por_domingo, ordem, exclusiva | `exclusiva = true` na Mensagem (não acumula, salvo combinação listada) |
+| `funcoes` | id, nome, slug, emoji, qtd_por_domingo, ordem, ativa | Quem pode acumular é decidido só pela tabela `combinacoes` |
 | `preferencias` | pessoa_id, funcao_id, nivel | nivel: `gosta` \| `pode` \| `nunca`. Sem linha = `nunca` |
 | `combinacoes` | funcao_a_id, funcao_b_id, frequencia | frequencia: `comum` \| `permitida` \| `rara`. Par guardado em ordem (a < b) |
 | `indisponibilidades` | pessoa_id, inicio, fim, motivo_interno | Intervalo de datas. O motivo **nunca** aparece em avisos |
@@ -154,7 +160,7 @@ Para cada domingo, em ordem cronológica, e para cada vaga, **da função mais d
    3. menor **carga total** nas últimas 8 semanas;
    4. quem fez a função **há mais tempo**;
    5. sorteio (com semente, para ser reproduzível nos testes).
-5. **Se não sobrou ninguém, segunda passada, combinações:** aceita quem já está escalado no dia, se o par de funções estiver em `combinacoes`. Tenta `comum`, depois `permitida`, depois `rara`. Respeita `exclusiva` (Mensagem).
+5. **Se não sobrou ninguém, segunda passada, combinações:** aceita quem já está escalado no dia, se o par de funções estiver em `combinacoes`. Tenta `comum`, depois `permitida`, depois `rara`. No máximo 2 funções por pessoa.
 6. **Titular** = 1º colocado. **Backup** = melhor colocado entre os que **não** estão escalados no dia. Se não houver, o 2º colocado mesmo com combinação.
 7. A carga do titular é atualizada **na hora**, para que o próximo domingo já veja a carga nova.
 

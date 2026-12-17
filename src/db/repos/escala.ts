@@ -1,0 +1,154 @@
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import { domingosEntre } from "@/domain/datas";
+import type { DataISO, Escalacao } from "@/domain/tipos";
+import { db, schema as s } from "../client";
+
+const colunas = {
+  id: s.escalacoes.id,
+  data: s.escalacoes.data,
+  funcaoId: s.escalacoes.funcaoId,
+  vaga: s.escalacoes.vaga,
+  pessoaId: s.escalacoes.pessoaId,
+  backupPessoaId: s.escalacoes.backupPessoaId,
+  origem: s.escalacoes.origem,
+  travada: s.escalacoes.travada,
+};
+
+export async function listarEscalacoes(inicio: DataISO, fim: DataISO): Promise<Escalacao[]> {
+  return db()
+    .select(colunas)
+    .from(s.escalacoes)
+    .where(and(gte(s.escalacoes.data, inicio), lte(s.escalacoes.data, fim)))
+    .orderBy(asc(s.escalacoes.data), asc(s.escalacoes.funcaoId), asc(s.escalacoes.vaga));
+}
+
+export async function buscarEscalacao(id: number): Promise<Escalacao | undefined> {
+  const [e] = await db().select(colunas).from(s.escalacoes).where(eq(s.escalacoes.id, id));
+  return e;
+}
+
+/** Domingos com culto entre as datas (o padrão é ter culto). */
+export async function domingosComCulto(inicio: DataISO, fim: DataISO): Promise<DataISO[]> {
+  const semCulto = await db()
+    .select({ data: s.domingos.data })
+    .from(s.domingos)
+    .where(and(gte(s.domingos.data, inicio), lte(s.domingos.data, fim), eq(s.domingos.temCulto, false)));
+  const fora = new Set(semCulto.map((d) => d.data));
+  return domingosEntre(inicio, fim).filter((d) => !fora.has(d));
+}
+
+/**
+ * Grava o resultado de uma geração numa transação:
+ * apaga as vagas não travadas das datas e insere as novas; nas travadas só atualiza o backup.
+ */
+export async function salvarGeracao(datas: DataISO[], escalacoes: Escalacao[]): Promise<void> {
+  if (datas.length === 0) return;
+  const d = db();
+  const ops: BatchItem<"pg">[] = [
+    d.delete(s.escalacoes).where(and(inArray(s.escalacoes.data, datas), eq(s.escalacoes.travada, false))),
+  ];
+  for (const e of escalacoes.filter((x) => x.travada && x.id !== undefined)) {
+    ops.push(
+      d
+        .update(s.escalacoes)
+        .set({ backupPessoaId: e.backupPessoaId, atualizadoEm: sql`now()` })
+        .where(eq(s.escalacoes.id, e.id!)),
+    );
+  }
+  const novas = escalacoes.filter((x) => !x.travada);
+  if (novas.length) {
+    ops.push(
+      d.insert(s.escalacoes).values(
+        novas.map((e) => ({
+          data: e.data,
+          funcaoId: e.funcaoId,
+          vaga: e.vaga,
+          pessoaId: e.pessoaId,
+          backupPessoaId: e.backupPessoaId,
+          origem: e.origem,
+          travada: false,
+        })),
+      ),
+    );
+  }
+  await d.batch(ops as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
+}
+
+/** Grava uma substituição inteira numa transação. */
+export async function salvarSubstituicao(args: {
+  atualizada: Escalacao;
+  outras: Escalacao[];
+  saiu: number;
+  entrou: number | null;
+  coordenadorId: number;
+}) {
+  const { atualizada, outras, saiu, entrou, coordenadorId } = args;
+  const d = db();
+  const ops: BatchItem<"pg">[] = [
+    d
+      .update(s.escalacoes)
+      .set({
+        pessoaId: atualizada.pessoaId,
+        backupPessoaId: atualizada.backupPessoaId,
+        origem: "substituicao",
+        travada: true,
+        atualizadoEm: sql`now()`,
+      })
+      .where(eq(s.escalacoes.id, atualizada.id!)),
+    // A falta vira indisponibilidade no dia, para nenhuma regra escalar a pessoa de novo.
+    d.insert(s.indisponibilidades).values({
+      pessoaId: saiu,
+      inicio: atualizada.data,
+      fim: atualizada.data,
+      motivoInterno: "falta registrada",
+    }),
+    d.insert(s.substituicoes).values({
+      escalacaoId: atualizada.id!,
+      saiuPessoaId: saiu,
+      entrouPessoaId: entrou,
+      criadoPor: coordenadorId,
+    }),
+  ];
+  for (const o of outras) {
+    ops.push(
+      d
+        .update(s.escalacoes)
+        .set({ backupPessoaId: o.backupPessoaId, atualizadoEm: sql`now()` })
+        .where(eq(s.escalacoes.id, o.id!)),
+    );
+  }
+  await d.batch(ops as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
+}
+
+export async function atualizarEscalacao(
+  id: number,
+  dados: Partial<Pick<Escalacao, "pessoaId" | "backupPessoaId" | "origem" | "travada">>,
+) {
+  await db()
+    .update(s.escalacoes)
+    .set({ ...dados, atualizadoEm: sql`now()` })
+    .where(eq(s.escalacoes.id, id));
+}
+
+/** Marca (ou desmarca) um domingo sem culto. Sem culto apaga a escala daquele dia. */
+export async function definirCulto(data: DataISO, temCulto: boolean, observacao?: string | null) {
+  const d = db();
+  const upsert = d
+    .insert(s.domingos)
+    .values({ data, temCulto, observacao: observacao ?? null })
+    .onConflictDoUpdate({ target: s.domingos.data, set: { temCulto, observacao: observacao ?? null } });
+  if (temCulto) {
+    await upsert;
+  } else {
+    await d.batch([upsert, d.delete(s.escalacoes).where(eq(s.escalacoes.data, data))]);
+  }
+}
+
+export async function listarDomingosMarcados(inicio: DataISO, fim: DataISO) {
+  return db()
+    .select()
+    .from(s.domingos)
+    .where(and(gte(s.domingos.data, inicio), lte(s.domingos.data, fim)))
+    .orderBy(asc(s.domingos.data));
+}

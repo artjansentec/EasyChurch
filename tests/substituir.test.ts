@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { gerarEscala } from "@/domain/escala/gerar";
+import { substituir } from "@/domain/escala/substituir";
+import { contexto, F, igrejaCompleta } from "./fixtures";
+
+const DOMINGO = "2027-01-03";
+
+function montar(ctx: ReturnType<typeof igrejaCompleta>) {
+  const { escalacoes } = gerarEscala({ datas: [DOMINGO], contexto: ctx, existentes: [], historico: [] });
+  return escalacoes.map((e, i) => ({ ...e, id: i + 1 }));
+}
+
+describe("substituir", () => {
+  it("o backup previsto assume, a vaga trava e um novo backup é escolhido", () => {
+    const ctx = igrejaCompleta();
+    const doDia = montar(ctx);
+    const vaga = doDia.find((e) => e.funcaoId === F.canticos)!;
+    const saiu = vaga.pessoaId!;
+    const previsto = vaga.backupPessoaId!;
+    ctx.indisponibilidades.push({ pessoaId: saiu, inicio: DOMINGO, fim: DOMINGO });
+
+    const r = substituir({ escalacao: vaga, doDia, contexto: ctx, historico: [] });
+
+    expect(r.entrou).toBe(previsto);
+    expect(r.eraBackupPrevisto).toBe(true);
+    expect(r.atualizada).toMatchObject({ pessoaId: previsto, origem: "substituicao", travada: true });
+    expect(r.atualizada.backupPessoaId).not.toBe(saiu);
+    expect(r.atualizada.backupPessoaId).not.toBe(previsto);
+  });
+
+  it("se o backup também não puder, escolhe outra pessoa pela regra", () => {
+    const ctx = contexto({ A: { leitura: "gosta" }, B: { leitura: "gosta" }, C: { leitura: "pode" } });
+    const vaga = {
+      id: 1,
+      data: DOMINGO,
+      funcaoId: F.leitura,
+      vaga: 1,
+      pessoaId: ctx.id("A"),
+      backupPessoaId: ctx.id("B"),
+      origem: "auto" as const,
+      travada: false,
+    };
+    ctx.indisponibilidades.push(
+      { pessoaId: ctx.id("A"), inicio: DOMINGO, fim: DOMINGO },
+      { pessoaId: ctx.id("B"), inicio: DOMINGO, fim: DOMINGO },
+    );
+    const r = substituir({ escalacao: vaga, doDia: [vaga], contexto: ctx, historico: [] });
+    expect(r.entrou).toBe(ctx.id("C"));
+    expect(r.eraBackupPrevisto).toBe(false);
+    expect(r.alertas).toContainEqual(expect.objectContaining({ tipo: "sem_backup" }));
+  });
+
+  it("recalcula o backup das outras vagas em que quem faltou era backup", () => {
+    const ctx = contexto({
+      A: { leitura: "gosta" },
+      B: { ceia: "gosta" },
+      C: { leitura: "pode", ceia: "pode" },
+      D: { ceia: "pode" },
+    });
+    const leitura = {
+      id: 1, data: DOMINGO, funcaoId: F.leitura, vaga: 1,
+      pessoaId: ctx.id("A"), backupPessoaId: ctx.id("C"), origem: "auto" as const, travada: false,
+    };
+    const ceia = {
+      id: 2, data: DOMINGO, funcaoId: F.ceia, vaga: 1,
+      pessoaId: ctx.id("B"), backupPessoaId: ctx.id("A"), origem: "auto" as const, travada: false,
+    };
+    ctx.indisponibilidades.push({ pessoaId: ctx.id("A"), inicio: DOMINGO, fim: DOMINGO });
+    const r = substituir({ escalacao: leitura, doDia: [leitura, ceia], contexto: ctx, historico: [] });
+    expect(r.entrou).toBe(ctx.id("C"));
+    expect(r.outras).toHaveLength(1);
+    expect(r.outras[0].backupPessoaId).toBe(ctx.id("D"));
+  });
+
+  it("recusa vaga sem titular", () => {
+    const ctx = contexto({});
+    const vaga = {
+      data: DOMINGO, funcaoId: F.leitura, vaga: 1, pessoaId: null,
+      backupPessoaId: null, origem: "auto" as const, travada: false,
+    };
+    expect(() => substituir({ escalacao: vaga, doDia: [vaga], contexto: ctx, historico: [] })).toThrow();
+  });
+});
