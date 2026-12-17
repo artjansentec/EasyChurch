@@ -26,7 +26,7 @@ export default function LayoutPainel({ children }: { children: React.ReactNode }
       <div className="flex-1 px-5 pt-6 pb-44 lg:px-10 lg:pt-8 lg:pb-10">
         <div className="mb-1 flex items-center justify-between lg:hidden">
           <Marca compacta />
-          <AlternarTema className="w-auto gap-3 bg-transparent px-0 py-0 text-xs text-suave" />
+          <AlternarTema compacto />
         </div>
         {children}
       </div>

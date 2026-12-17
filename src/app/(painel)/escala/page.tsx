@@ -10,6 +10,7 @@ import {
   mesCurto,
   mesPorExtenso,
   proximoDomingo,
+  somarDias,
   somarMeses,
   ultimoDiaDoMes,
 } from "@/domain/datas";
@@ -38,6 +39,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
     domingos.find((d) => d.data >= hoje)?.data ??
     domingos[0].data;
   const selecionado = domingos.find((d) => d.data === data)!;
+  const anterior = somarDias(data, -7);
+  const seguinte = somarDias(data, 7);
   const escala = await escalaDoDomingo(data);
   const podeEditar = temPermissao(usuario, "escala");
   const fimGeracao = ultimoDiaDoMes(`${somarMeses(hoje.slice(0, 7), 2)}-01`);
@@ -70,17 +73,15 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
         acoes={acoes}
       />
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,320px)] lg:gap-6">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,320px)] lg:gap-6">
         {/* Domingos do mês */}
-        <section>
-          <div className="hidden lg:block">
-            <Rotulo>Domingos</Rotulo>
-          </div>
-          <ul className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:mt-3 lg:flex-col lg:overflow-visible lg:px-0">
+        <section className="hidden min-w-0 lg:block">
+          <Rotulo>Domingos</Rotulo>
+          <ul className="mt-3 flex flex-col gap-3">
             {domingos.map((d) => {
               const sel = d.data === data;
               return (
-                <li key={d.data} className="shrink-0">
+                <li key={d.data}>
                   <Link
                     href={`/escala?mes=${mes}&data=${d.data}`}
                     className={cx(
@@ -105,7 +106,13 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
         {/* Funções do domingo escolhido */}
         <Cartao className="p-5 lg:p-6">
           <div className="flex items-center justify-between border-b border-borda pb-4">
-            <div>
+            <div className="flex items-center gap-2">
+              {anterior && (
+                <Link href={`/escala?mes=${anterior.slice(0, 7)}&data=${anterior}`} aria-label="Domingo anterior" className="text-xl text-suave lg:hidden">
+                  ‹
+                </Link>
+              )}
+              <div>
               <p className="text-xs font-bold text-suave lg:hidden">
                 {data === proximo ? "Próximo domingo" : "Domingo"}
               </p>
@@ -113,6 +120,12 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
                 <span className="lg:hidden">{formatarBR(data)}</span>
                 <span className="hidden lg:inline">Domingo, {diaPorExtenso(data)}</span>
               </h2>
+              </div>
+              {seguinte && (
+                <Link href={`/escala?mes=${seguinte.slice(0, 7)}&data=${seguinte}`} aria-label="Próximo domingo" className="text-xl text-suave lg:hidden">
+                  ›
+                </Link>
+              )}
             </div>
             <span className="hidden text-xs font-bold text-suave lg:inline">Backup</span>
             <span className="lg:hidden">

@@ -222,7 +222,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                     </>
                   )}
                 </div>
-                {item.tipo === "domingo" && podeEditar && <AlternarCulto data={item.data} temCulto={item.d.status !== "sem_culto"} />}
+                {item.tipo === "domingo" && podeEditar && (
+                  <AlternarCulto data={item.data} temCulto={item.d.status !== "sem_culto"} className="font-normal text-suave" />
+                )}
               </li>
             ))}
           </ul>
@@ -251,7 +253,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                 <div
                   key={d}
                   className={cx(
-                    "flex min-h-[104px] flex-col gap-1 rounded-xl border p-2 text-xs",
+                    "group flex min-h-[104px] flex-col gap-1 rounded-xl border p-2 text-xs",
                     d === hoje ? "border-dourado" : "border-borda",
                     !doMes && "opacity-40",
                   )}
@@ -264,8 +266,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                   )}
                   {domingo?.status === "sem_culto" && <span className="rounded-md bg-fundo px-1.5 py-0.5 text-suave">Sem culto</span>}
                   {evs.map((e) => (
-                    <Link key={e.id} href={`${base}&evento=${e.id}`} className="truncate rounded-md bg-noite px-1.5 py-0.5 font-bold text-[#d4af5a]">
-                      {e.titulo} {horaCurta(e.hora)}
+                    <Link key={e.id} href={`${base}&evento=${e.id}`} className="rounded-md bg-noite px-1.5 py-0.5 leading-tight font-bold text-[#d4af5a]">
+                      {e.titulo.replace(/^culto (de |do |da )?/i, "")} {horaCurta(e.hora)}
                     </Link>
                   ))}
                   {domingo?.status === "incompleta" && (
@@ -274,7 +276,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                     </span>
                   )}
                   {domingo && podeEditar && d >= hoje && (
-                    <AlternarCulto data={d} temCulto={domingo.status !== "sem_culto"} className="mt-auto text-left text-[10px]" />
+                    <AlternarCulto data={d} temCulto={domingo.status !== "sem_culto"} className="mt-auto text-left text-[10px] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100" />
                   )}
                 </div>
               );

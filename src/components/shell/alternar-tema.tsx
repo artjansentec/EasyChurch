@@ -10,7 +10,7 @@ function assinar(cb: () => void) {
 }
 
 /** Botão "Modo escuro" do menu lateral. Guarda a escolha no navegador. */
-export function AlternarTema({ className }: { className?: string }) {
+export function AlternarTema({ className, compacto }: { className?: string; compacto?: boolean }) {
   const escuro = useSyncExternalStore(
     assinar,
     () => document.documentElement.classList.contains("dark"),
@@ -23,6 +23,21 @@ export function AlternarTema({ className }: { className?: string }) {
     try {
       localStorage.setItem("tema", novo ? "escuro" : "claro");
     } catch {}
+  }
+
+  if (compacto) {
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={escuro}
+        aria-label="Modo escuro"
+        onClick={alternar}
+        className={cx("flex size-9 items-center justify-center rounded-full text-lg hover:bg-superficie", className)}
+      >
+        {escuro ? "☀️" : "🌙"}
+      </button>
+    );
   }
 
   return (
