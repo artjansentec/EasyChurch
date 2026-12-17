@@ -13,11 +13,14 @@ Regras escritas de forma simples. Quando algo mudar, muda aqui primeiro e depois
 | Cânticos | 1 |
 | Ceia | 1 |
 | Ajudantes | 2 |
+| Oferta | 1 |
 | Leitura | 1 |
 | Mensagem | 1 |
 
-- Há domingos **sem culto**: eles são marcados na agenda e não recebem escala.
-- ❓ A Ceia acontece todo domingo? *(pendente)*
+- **Todo domingo tem culto e Ceia.** Um domingo sem culto é exceção: ele é marcado no calendário e não recebe escala.
+- Nomes usados no dia a dia: **apresentação** = Abertura, **louvor** = Cânticos, **bandeja** = Ajudantes.
+- Quem dá a **Escola Dominical** normalmente faz só isso.
+- Quem traz a **Mensagem** não pega outra função. A única exceção, rara, é juntar com a Escola Dominical.
 
 ## 2. Pessoas e preferências
 
@@ -41,14 +44,28 @@ Para cada domingo e cada função, o sistema:
 
 1. Separa quem **pode** fazer a função (✅ ou ➖).
 2. Tira quem está **indisponível** naquela data.
-3. Tira quem **já está escalado** naquele domingo.
-   - ❓ Algumas combinações são permitidas no mesmo dia (ex.: Ajudante + Leitura)? *(pendente)*
+3. Tira quem **já está escalado** naquele domingo, a não ser que a combinação seja permitida (veja a tabela abaixo).
+   - O sistema **prefere uma função por pessoa**. Só usa uma combinação quando faltar gente, começando pelas mais comuns.
 4. Dá prioridade a quem marcou ✅.
 5. Entre os que sobraram, escolhe quem **fez menos vezes recentemente** (carga equilibrada).
 6. Em caso de empate, sorteia.
 7. O **segundo colocado vira o backup previsto** daquela função.
 
 A escala pode ser **editada à mão** depois de gerada.
+
+### Combinações permitidas no mesmo domingo
+
+| Combinação | Frequência |
+|---|---|
+| Leitura + Ceia | comum |
+| Abertura + Ceia | permitida |
+| Abertura + Ajudantes | permitida |
+| Abertura + Leitura | permitida |
+| Abertura + Cânticos | permitida |
+| Ajudantes + Leitura | permitida |
+| Escola Dominical + Mensagem | rara |
+
+Qualquer outra combinação **não é permitida**.
 
 ## 4. Faltas e substituições
 
@@ -81,6 +98,7 @@ Segue a escala deste domingo. Estejamos prontos para prestar um louvor digno ao 
 🎶 *Cânticos:* Nome
 🍞 *Ceia:* Nome
 🤝 *Ajudantes:* Nome e Nome
+💰 *Oferta:* Nome
 📜 *Leitura:* Nome
 ✝️ *Mensagem:* Nome
 
@@ -115,9 +133,7 @@ O coordenador **encaminha** a resposta para a Comunidade.
 
 ## Pendências
 
-- [ ] A Ceia é todo domingo?
-- [ ] Uma pessoa pode ter duas funções no mesmo dia? Quais combinações?
+- [ ] A Oferta pode ser combinada com outra função no mesmo dia? (por enquanto: não)
 - [ ] Lista de pessoas e preferências iniciais.
-- [ ] Quais domingos do ano não têm culto?
-- [ ] Quem são os coordenadores autorizados?
+- [ ] Quem são os coordenadores autorizados e quais permissões cada um tem?
 - [ ] Número do bot: fixo ou chip?

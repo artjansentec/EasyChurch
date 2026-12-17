@@ -78,6 +78,8 @@ Ainda **não há cadastro de preferências**. As pessoas que aparecem no exemplo
 
 Regra proposta: o sistema **prefere uma função por pessoa** e só usa as combinações quando faltar gente.
 
+> **Atualização (17/12/2026, Claude Code):** confirmado que apresentação = Abertura, louvor = Cânticos e bandeja = Ajudantes; **Oferta é função separada com 1 pessoa**; **Ajudantes + Leitura é permitido** (o João do exemplo é a mesma pessoa); **quem traz a Mensagem não pega outra função** (só a rara Escola Dominical). Tudo isso já está no `docs/REGRAS.md`. Seguem pendentes os coordenadores e se a Oferta pode ser combinada.
+
 ### Ainda sem confirmação (perguntado e não respondido)
 
 - [ ] "Apresentação" = **Abertura**, "louvor" = **Cânticos**, "bandeja" = **Ajudantes**?

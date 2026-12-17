@@ -2,7 +2,7 @@
 
 Ferramenta gratuita para organizar a vida da igreja: **escalas de domingo, eventos, lembretes e avisos no WhatsApp**.
 
-> Status: 📝 fase de planejamento. As regras estão sendo escritas em [`docs/REGRAS.md`](docs/REGRAS.md).
+> Status: 📝 fase de planejamento. Regras em [`docs/REGRAS.md`](docs/REGRAS.md), arquitetura em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e histórico das decisões em [`docs/CONTEXTO.md`](docs/CONTEXTO.md).
 
 ## O que ela faz
 
