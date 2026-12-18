@@ -6,7 +6,9 @@ import { FormEvento } from "@/components/agenda/form-evento";
 import { Banner } from "@/components/banner";
 import { BotaoLink, Cabecalho, Carregando, Cartao, classeBotao, cx, Rotulo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
+import { escaladosComFuncao } from "@/db/repos/escala";
 import { buscarEvento, listarEventos } from "@/db/repos/eventos";
+import { juntarNomes } from "@/domain/mensagem/escala";
 import {
   diasEntre,
   formatarBR,
@@ -63,13 +65,24 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
   const inicioGrade = somarDias(inicioMes, -paraData(inicioMes).getUTCDay());
   const fimGrade = somarDias(fimMes, 6 - paraData(fimMes).getUTCDay());
 
-  const [domingos, eventosMes, proximosEventos] = await Promise.all([
+  const [domingos, eventosMes, proximosEventos, escalados] = await Promise.all([
     resumoDoMes(mes),
     listarEventos(new Date(`${inicioGrade}T00:00:00-03:00`), new Date(`${somarDias(fimGrade, 1)}T00:00:00-03:00`)),
     listarEventos(new Date(`${hoje}T00:00:00-03:00`), new Date(`${somarDias(hoje, 120)}T00:00:00-03:00`)),
+    escaladosComFuncao(inicioGrade, fimGrade),
   ]);
+
+  // Quem está em cada domingo, uma linha por função (Ajudantes juntam os dois nomes).
+  const escalaDoDia = (d: string) => {
+    const linhas = new Map<number, { emoji: string; funcao: string; nomes: string[] }>();
+    for (const e of escalados.filter((x) => x.data === d)) {
+      const l = linhas.get(e.funcaoId) ?? { emoji: e.emoji, funcao: e.funcao, nomes: [] };
+      l.nomes.push(e.apelido || e.nome);
+      linhas.set(e.funcaoId, l);
+    }
+    return [...linhas.values()].map((l) => ({ ...l, texto: juntarNomes(l.nomes) }));
+  };
   const eventos = eventosMes.map((e) => ({ ...e, ...emBrasilia(e.inicio) }));
-  const proximos = proximosEventos.map((e) => ({ ...e, ...emBrasilia(e.inicio) }));
 
   const idEvento = Number(sp.evento);
   const selecionado = Number.isInteger(idEvento) && idEvento > 0 ? await buscarEvento(idEvento) : undefined;
@@ -79,13 +92,10 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
   const destaqueBR = destaque ? emBrasilia(destaque.inicio) : null;
   const base = `/agenda?mes=${mes}`;
 
-  // Lista "Próximos" (celular): domingos e eventos das próximas semanas.
-  const domingosProximos = await resumoDoMes(hoje.slice(0, 7)).then(async (a) =>
-    [...a, ...(await resumoDoMes(somarMeses(hoje.slice(0, 7), 1)))].filter((d) => d.data >= hoje).slice(0, 5),
-  );
-  const listaProximos = [
-    ...domingosProximos.map((d) => ({ tipo: "domingo" as const, data: d.data, d })),
-    ...proximos.filter((e) => e.data <= (domingosProximos.at(-1)?.data ?? hoje)).map((e) => ({ tipo: "evento" as const, data: e.data, e })),
+  // Lista do mês (celular): domingos com quem está escalado e os eventos.
+  const listaMes = [
+    ...domingos.map((d) => ({ tipo: "domingo" as const, data: d.data, d })),
+    ...eventos.filter((e) => e.data.startsWith(mes)).map((e) => ({ tipo: "evento" as const, data: e.data, e })),
   ].sort((a, b) => a.data.localeCompare(b.data));
 
   const dias: string[] = [];
@@ -193,40 +203,69 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
           </Link>
         )}
         <section>
-          <h2 className="mb-3 font-bold">Próximos</h2>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-bold">{mesPorExtenso(inicioMes)}</h2>
+            <div className="flex gap-1">
+              <Link href={`/agenda?mes=${somarMeses(mes, -1)}`} aria-label="Mês anterior" className="rounded-lg px-3 py-1 text-lg hover:bg-superficie">‹</Link>
+              <Link href={`/agenda?mes=${somarMeses(mes, 1)}`} aria-label="Próximo mês" className="rounded-lg px-3 py-1 text-lg hover:bg-superficie">›</Link>
+            </div>
+          </div>
           <ul className="flex flex-col gap-2">
-            {listaProximos.map((item) => (
-              <li key={item.tipo + item.data + (item.tipo === "evento" ? item.e.id : "")} className="flex items-center gap-4 rounded-2xl border border-borda bg-superficie px-4 py-3">
-                <div className="w-8 text-center">
-                  <p className="font-bold leading-none">{item.data.slice(8, 10)}</p>
-                  <p className="mt-1 text-[10px] font-bold text-suave uppercase">{mesCurto(item.data)}</p>
-                </div>
-                <div className="flex-1">
-                  {item.tipo === "evento" ? (
-                    <Link href={`${base}&evento=${item.e.id}`}>
-                      <p className="font-bold">{item.e.titulo}</p>
-                      <p className="text-xs text-suave">Evento · {horaCurta(item.e.hora)}</p>
-                    </Link>
-                  ) : (
-                    <>
-                      <p className="font-bold">{item.d.status === "sem_culto" ? "Sem culto" : "Culto de domingo"}</p>
-                      <p className={cx("text-xs", item.d.status === "incompleta" ? "text-vermelho" : "text-suave")}>
-                        {item.d.status === "sem_culto"
-                          ? "Exceção marcada"
-                          : item.d.status === "incompleta"
-                            ? item.d.faltam === 1 ? "Falta 1 função" : `Faltam ${item.d.faltam} funções`
-                            : item.d.status === "nao_gerada"
-                              ? "Escala não gerada"
-                              : "Escala publicada"}
-                      </p>
-                    </>
+            {listaMes.map((item) => {
+              const pessoas = item.tipo === "domingo" ? escalaDoDia(item.data) : [];
+              return (
+                <li
+                  key={item.tipo + item.data + (item.tipo === "evento" ? item.e.id : "")}
+                  className={cx(
+                    "flex gap-4 rounded-2xl border bg-superficie px-4 py-3",
+                    item.data === hoje ? "border-dourado" : "border-borda",
+                    item.data < hoje && "opacity-60",
                   )}
-                </div>
-                {item.tipo === "domingo" && podeEditar && (
-                  <AlternarCulto data={item.data} temCulto={item.d.status !== "sem_culto"} className="font-normal text-suave" />
-                )}
-              </li>
-            ))}
+                >
+                  <div className="w-8 shrink-0 pt-0.5 text-center">
+                    <p className="font-bold leading-none">{item.data.slice(8, 10)}</p>
+                    <p className="mt-1 text-[10px] font-bold text-suave uppercase">{mesCurto(item.data)}</p>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    {item.tipo === "evento" ? (
+                      <Link href={`${base}&evento=${item.e.id}`}>
+                        <p className="font-bold">{item.e.titulo}</p>
+                        <p className="text-xs text-suave">Evento · {horaCurta(item.e.hora)}</p>
+                      </Link>
+                    ) : (
+                      <Link href={`/escala?mes=${mes}&data=${item.data}`} className="block">
+                        <p className="font-bold">
+                          {item.d.status === "sem_culto" ? "Sem culto" : `Culto · ${IGREJA.horarioCulto}`}
+                        </p>
+                        {item.d.status === "sem_culto" ? (
+                          <p className="text-xs text-suave">Exceção marcada</p>
+                        ) : pessoas.length === 0 ? (
+                          <p className="text-xs text-suave">Escala não gerada</p>
+                        ) : (
+                          <ul className="mt-1.5 grid gap-0.5 text-xs">
+                            {pessoas.map((p) => (
+                              <li key={p.funcao}>
+                                <span aria-hidden>{p.emoji}</span> <span className="text-suave">{p.funcao}:</span>{" "}
+                                <span className="font-bold">{p.texto}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {item.d.status === "incompleta" && (
+                          <p className="mt-1 text-xs font-bold text-vermelho">
+                            {item.d.faltam === 1 ? "Falta 1 função" : `Faltam ${item.d.faltam} funções`}
+                          </p>
+                        )}
+                      </Link>
+                    )}
+                    {item.tipo === "domingo" && podeEditar && item.data >= hoje && (
+                      <AlternarCulto data={item.data} temCulto={item.d.status !== "sem_culto"} className="mt-2 text-xs font-normal text-suave underline" />
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+            {listaMes.length === 0 && <li className="text-sm text-suave">Nada neste mês.</li>}
           </ul>
         </section>
       </div>
@@ -260,8 +299,17 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                 >
                   <span className="text-sm">{Number(d.slice(8, 10))}</span>
                   {domingo && domingo.status !== "sem_culto" && (
-                    <Link href={`/escala?mes=${mes}&data=${d}`} className="rounded-md bg-dourado-claro px-1.5 py-0.5 font-bold text-dourado-texto">
-                      Culto {IGREJA.horarioCulto}
+                    <Link href={`/escala?mes=${d.slice(0, 7)}&data=${d}`} className="flex flex-col gap-1">
+                      <span className="rounded-md bg-dourado-claro px-1.5 py-0.5 font-bold text-dourado-texto">
+                        Culto {IGREJA.horarioCulto}
+                      </span>
+                      <ul className="grid gap-px text-[11px] leading-tight">
+                        {escalaDoDia(d).map((p) => (
+                          <li key={p.funcao} title={`${p.funcao}: ${p.texto}`} className="break-words">
+                            <span aria-hidden>{p.emoji}</span> {p.texto}
+                          </li>
+                        ))}
+                      </ul>
                     </Link>
                   )}
                   {domingo?.status === "sem_culto" && <span className="rounded-md bg-fundo px-1.5 py-0.5 text-suave">Sem culto</span>}

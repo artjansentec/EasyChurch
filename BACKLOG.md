@@ -44,6 +44,7 @@ Decisão (18/12/2026): sem conta Google conectada e sem e-mail automático. O co
 - ✅ Avisos › Datas de cada pessoa: mensagem individual do mês com as datas e o link do arquivo (Copiar / Arquivo)
 - ✅ Aviso de troca com o link do Google Agenda já preenchido (a pessoa toca e salva)
 - ✅ Abrir o arquivo de novo atualiza as datas em vez de duplicar
+- ✅ Agenda mostra quem está em cada domingo (calendário no computador; lista do mês com ‹ › no celular)
 
 ## Fase 3: banners
 
