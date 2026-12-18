@@ -2,7 +2,7 @@
 
 Ferramenta gratuita para organizar a vida da igreja: **escalas de domingo, eventos, lembretes e avisos no WhatsApp**.
 
-> Status: 🔨 Fase 1 (painel e escala) pronta para publicar. O que falta está no [`BACKLOG.md`](BACKLOG.md); o que mudou, em [`docs/o-que-mudou/`](docs/o-que-mudou/v0.1.md). Regras em [`docs/REGRAS.md`](docs/REGRAS.md), arquitetura em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e histórico das decisões em [`docs/CONTEXTO.md`](docs/CONTEXTO.md).
+> Status: 🔨 Fases 1 a 3 prontas (painel, escala, Google Agenda, e-mails e banners); falta o bot do WhatsApp. O que falta está no [`BACKLOG.md`](BACKLOG.md); o que mudou, em [`docs/o-que-mudou/`](docs/o-que-mudou/) ([v0.1](docs/o-que-mudou/v0.1.md), [v0.2](docs/o-que-mudou/v0.2.md)). Para ligar o Google: [`docs/CONFIGURAR-GOOGLE.md`](docs/CONFIGURAR-GOOGLE.md). Regras em [`docs/REGRAS.md`](docs/REGRAS.md), arquitetura em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e histórico das decisões em [`docs/CONTEXTO.md`](docs/CONTEXTO.md).
 
 ## O que ela faz
 

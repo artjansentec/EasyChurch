@@ -136,7 +136,7 @@ erDiagram
 | `eventos` | id, titulo, inicio, local, descricao, imagem_url | Fase 3 |
 | `coordenadores` | pessoa_id, email_login, telefone_whatsapp, permissao | permissao: `admin` \| `escala` \| `consulta` (a confirmar) |
 | `login_tokens` | hash, email, expira_em, usado_em | Link mágico (guarda só o hash) |
-| `agenda_eventos` | escalacao_id, google_event_id | Fase 2: liga a escalação ao convite do Google |
+| `convites_agenda` | data, funcao_id, vaga, pessoa_id, google_event_id | Convite do Google de cada vaga. Ligado à vaga (e não à escalação), porque gerar de novo recria as escalações |
 | `envios` | tipo, referencia, destinatario, enviado_em | **Único** por (tipo, referencia, destinatario): impede lembrete repetido |
 | `config` | chave, valor | Ex.: refresh token do Google (criptografado), textos padrão |
 
@@ -204,6 +204,12 @@ Um único cron por dia (limite do plano Hobby), às **08:00 de Brasília** (`0 1
 
 `domain/lembretes/planejar.ts` recebe a data de hoje e os dados e devolve a lista do que enviar. O cron só executa. Isso deixa a regra testável sem esperar o calendário.
 
+Cada aviso usa "faltam **até** N dias" (e não "exatamente N"): se a rotina não rodar num dia, o aviso sai no dia seguinte, e a tabela `envios` impede que saia duas vezes. A rotina faz no máximo 60 operações na agenda e 80 e-mails por dia (o resto fica para o dia seguinte) e para depois de 3 falhas seguidas.
+
+Além da rotina, mexer na escala (gerar, trocar, editar, marcar sem culto) atualiza a agenda logo em seguida, em segundo plano (`after()`), e quem assume uma vaga recebe o aviso por e-mail.
+
+O Google é chamado direto pela API REST (`src/integracoes/google/`), sem a biblioteca `googleapis`.
+
 ## 9. Bot do WhatsApp (Fase 4)
 
 ```mermaid
@@ -238,11 +244,12 @@ sequenceDiagram
 
 | Variável | Fase |
 |---|---|
-| `DATABASE_URL` | 1 |
+| `DATABASE_URL` | 1 (criada pela integração Neon) |
 | `SESSION_SECRET` | 1 |
-| `APP_URL` | 1 |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 1 (login por e-mail) / 2 |
-| `ENCRYPTION_KEY` | 1 |
+| `APP_URL` | opcional (na Vercel usa o domínio de produção) |
+| `ENCRYPTION_KEY` | opcional (sem ela usa o `SESSION_SECRET`) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 2 (login com Google, agenda e Gmail) |
+| `ADMIN_EMAIL` | 2 (primeiro administrador) |
 | `CRON_SECRET` | 2 |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | 4 |
 
@@ -280,7 +287,7 @@ Componentes visuais em `src/components/`. Cores e fontes em `src/app/globals.css
 
 ## 13. Decisões a confirmar
 
-1. **Login: link mágico ou "Entrar com Google"?** O link mágico precisa enviar e-mail, o que exige configurar o OAuth do Gmail da igreja já na Fase 1. O "Entrar com Google" (só para e-mails de coordenadores) dispensa o envio de e-mail e é mais simples de montar. **Recomendo "Entrar com Google"**, se todos os coordenadores tiverem conta Google.
+1. ~~Login~~ **Decidido:** "Entrar com Google" é o principal; o link por e-mail continua como opção (sai pelo Gmail da igreja). O `ADMIN_EMAIL` vira o primeiro administrador.
 2. **Janela de carga:** 8 semanas é razoável para equilibrar sem "punir" quem fez muito há muito tempo. Pode ser ajustada em `config`.
 3. **Resumo mensal no dia 25** do mês anterior, para dar tempo de avisar trocas.
 4. **Permissões dos coordenadores** (`admin` / `escala` / `consulta`): pendente no REGRAS.md.

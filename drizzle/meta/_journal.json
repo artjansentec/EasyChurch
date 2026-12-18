@@ -8,6 +8,27 @@
       "when": 1797529381538,
       "tag": "0000_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797600724015,
+      "tag": "0001_sai_agenda_eventos",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797600724366,
+      "tag": "0002_convites_agenda",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797601113704,
+      "tag": "0003_convite_email",
+      "breakpoints": true
     }
   ]
 }

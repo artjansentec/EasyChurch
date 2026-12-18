@@ -21,7 +21,7 @@ export async function pedirLink(email: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   await guardarToken(hash(token), coord.emailLogin, new Date(Date.now() + VALIDADE_MIN * 60_000));
   const link = `${env().APP_URL}/api/auth/verificar?token=${token}`;
-  await enviadorEmail().enviar({
+  await (await enviadorEmail()).enviar({
     para: coord.emailLogin,
     assunto: "Seu link de acesso ao EasyChurch",
     texto: `Olá, ${coord.nome}!\n\nPara entrar no painel, abra o link abaixo (vale por ${VALIDADE_MIN} minutos e só funciona uma vez):\n\n${link}\n\nSe não foi você que pediu, ignore este e-mail.`,

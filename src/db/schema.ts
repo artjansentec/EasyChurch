@@ -159,14 +159,28 @@ export const loginTokens = pgTable("login_tokens", {
   usadoEm: timestamp("usado_em", { withTimezone: true }),
 });
 
-/** Fase 2: liga a escalação ao convite do Google Agenda. */
-export const agendaEventos = pgTable("agenda_eventos", {
-  escalacaoId: integer("escalacao_id")
-    .primaryKey()
-    .references(() => escalacoes.id, { onDelete: "cascade" }),
-  googleEventId: text("google_event_id").notNull(),
-  pessoaId: integer("pessoa_id").references(() => pessoas.id, { onDelete: "set null" }),
-});
+/**
+ * Convite do Google Agenda de cada vaga (data + função + vaga).
+ * Fica ligado à vaga, e não ao id da escalação, porque gerar de novo recria as escalações:
+ * assim a rotina sabe qual convite apagar quando a pessoa da vaga muda.
+ */
+export const convitesAgenda = pgTable(
+  "convites_agenda",
+  {
+    id: serial("id").primaryKey(),
+    data: date("data", { mode: "string" }).notNull(),
+    funcaoId: integer("funcao_id")
+      .notNull()
+      .references(() => funcoes.id),
+    vaga: smallint("vaga").notNull(),
+    pessoaId: integer("pessoa_id").references(() => pessoas.id, { onDelete: "set null" }),
+    /** E-mail convidado: se a pessoa trocar de e-mail, o convite é refeito. */
+    email: text("email"),
+    googleEventId: text("google_event_id").notNull(),
+    criadoEm: criadoEm(),
+  },
+  (t) => [uniqueIndex("convite_vaga_uq").on(t.data, t.funcaoId, t.vaga)],
+);
 
 /** Impede lembrete repetido: único por (tipo, referencia, destinatario). */
 export const envios = pgTable(

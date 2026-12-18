@@ -130,6 +130,9 @@ export async function registrarFalta(escalacaoId: number, coordenadorId: number,
   const entrou = contexto.pessoas.find((p) => p.id === r.entrou);
   return {
     entrou: entrou ? { id: entrou.id, nome: entrou.apelido || entrou.nome } : null,
+    eraBackupPrevisto: r.eraBackupPrevisto,
+    funcao: funcao.nome,
+    data: escalacao.data,
     alertas: r.alertas,
     aviso: entrou
       ? textoAvisoSubstituto({

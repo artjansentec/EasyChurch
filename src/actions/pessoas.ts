@@ -1,7 +1,9 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
+import { sincronizarEmSegundoPlano } from "@/casos-de-uso/rotina";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
 import * as repo from "@/db/repos/pessoas";
 import { exigirPermissao } from "@/lib/auth";
@@ -62,6 +64,7 @@ export async function atualizarPessoaAction(input: { id: number } & z.input<type
     await exigirPermissao("escala");
     const { id, ...resto } = zPessoa.extend({ id: zId }).parse(input);
     await repo.atualizarPessoa(id, limpar(resto));
+    after(sincronizarEmSegundoPlano);
     refresh();
   });
 }

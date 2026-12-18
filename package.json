@@ -44,6 +44,6 @@
   },
   "description": "Automação gratuita de escalas, eventos e avisos da igreja",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "convites_agenda" ADD COLUMN "email" text;

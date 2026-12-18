@@ -14,8 +14,8 @@ Legenda: ✅ feito · 🔨 em andamento · ⏳ a fazer · 🙋 depende de você 
 - ✅ Telas no Figma (celular e computador, claro e escuro)
 - ✅ Vercel e Neon conectados; CI: testes → build → migração → deploy
 - ✅ Rota `/api/health` (app no ar e banco respondendo)
-- 🙋 Criar `SESSION_SECRET` nas variáveis de ambiente da Vercel (Production e Preview). Gere com `openssl rand -base64 48`. Sem ela, o painel não abre.
-- 🙋 Autorizar a primeira publicação desta versão: a migração apaga as tabelas do rascunho antigo no Neon (só se não houver pessoas cadastradas)
+- 🙋 Criar as variáveis na Vercel: `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAIL`, `CRON_SECRET` (passo a passo em [`docs/CONFIGURAR-GOOGLE.md`](docs/CONFIGURAR-GOOGLE.md))
+- ✅ Publicação: a migração apaga as tabelas do rascunho antigo no Neon (só se não houver pessoas cadastradas)
 
 ## Fase 1: painel e escala
 
@@ -27,9 +27,8 @@ Legenda: ✅ feito · 🔨 em andamento · ⏳ a fazer · 🙋 depende de você 
 - ✅ Telas: Login, Escala, Trocar pessoa, Pessoas, Cadastro de pessoa, Agenda, Avisos, Configurações
 - ✅ Conferência visual com o Figma (celular, computador, claro e escuro)
 - ✅ Postgres local para desenvolvimento
-- 🙋 **Decidir o login em produção:** link mágico (precisa do Gmail da igreja) ou "Entrar com Google" (recomendado: não precisa enviar e-mail)
-- ⏳ Implementar o login escolhido para funcionar em produção
-- ⏳ Criar o primeiro coordenador em produção (script `db:seed-pessoas` com o banco de produção)
+- ✅ Login em produção: "Entrar com Google" (principal) e link por e-mail (sai pelo Gmail da igreja)
+- ✅ Primeiro administrador automático: o `ADMIN_EMAIL` vira admin no primeiro "Entrar com Google"
 - 🙋 Cadastrar as pessoas reais e as preferências
 - 🙋 Responder: a Oferta pode ser combinada com outra função? (hoje: não)
 - 🙋 Definir os coordenadores e a permissão de cada um
@@ -38,11 +37,13 @@ Legenda: ✅ feito · 🔨 em andamento · ⏳ a fazer · 🙋 depende de você 
 
 ## Fase 2: Google Agenda e e-mail
 
-- 🙋 Criar o projeto no Google Cloud e o OAuth com a conta da igreja
-- ⏳ Conectar a conta Google da igreja (tela Configurações)
-- ⏳ Convites no Google Agenda para cada escalado (e troca do convite na substituição)
-- ⏳ E-mails: resumo do mês (dia 25), lembretes da Mensagem (60 e 30 dias), avisos de vaga vazia
-- ⏳ Rotina diária (Vercel Cron, 08:00 de Brasília), sem envios repetidos
+- 🙋 Criar o projeto no Google Cloud e a credencial OAuth ([`docs/CONFIGURAR-GOOGLE.md`](docs/CONFIGURAR-GOOGLE.md))
+- 🙋 Conectar a conta Google da igreja em Configurações e mandar o e-mail de teste
+- ✅ Conectar e desconectar a conta Google da igreja (token criptografado no banco)
+- ✅ Convites no Google Agenda para cada escalado; na troca, o convite de quem saiu é cancelado e o de quem entrou é enviado
+- ✅ E-mails pelo Gmail: resumo do mês (a partir do dia 25), Mensagem (60 e 30 dias), eventos (30, 14, 7 e 1 dia), vagas vazias para coordenadores, aviso para quem assume uma vaga (sem o motivo)
+- ✅ Rotina diária (Vercel Cron, 08:00 de Brasília), sem envios repetidos, com botão "Rodar rotina agora"
+- ✅ Se o e-mail de uma pessoa muda, os convites dela são refeitos no e-mail novo
 
 ## Fase 3: banners
 
