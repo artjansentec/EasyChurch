@@ -1,4 +1,4 @@
-import { formatarBR } from "../datas";
+import { formatarBR, mesPorExtenso } from "../datas";
 import type { DataISO, Escalacao, Funcao, Pessoa } from "../tipos";
 
 const A_DEFINIR = "_a definir_";
@@ -76,12 +76,46 @@ export function textoAvisoSubstituto(args: {
   funcao: string;
   data: DataISO;
   eraBackupPrevisto: boolean;
+  /** Link do Google Agenda com o evento pronto para salvar. */
+  linkAgenda?: string;
 }): string {
-  const { nome, funcao, data, eraBackupPrevisto } = args;
+  const { nome, funcao, data, eraBackupPrevisto, linkAgenda } = args;
   const motivo = eraBackupPrevisto
     ? `Você era o backup previsto para *${funcao}* no domingo ${formatarBR(data)} e agora está escalado.`
     : `Você foi escalado para *${funcao}* no domingo ${formatarBR(data)}.`;
-  return [`Olá, ${nome}! 👋`, "", motivo, "", "Se tiver algum imprevisto, avise o quanto antes.", "Grato!"].join(
-    "\n",
-  );
+  return [
+    `Olá, ${nome}! 👋`,
+    "",
+    motivo,
+    ...(linkAgenda ? ["", `📅 Salve na sua agenda: ${linkAgenda}`] : []),
+    "",
+    "Se tiver algum imprevisto, avise o quanto antes.",
+    "Grato!",
+  ].join("\n");
+}
+
+/**
+ * Mensagem individual com as datas da pessoa no mês e o arquivo da agenda
+ * (abrir o arquivo adiciona todas as datas, com lembretes, na agenda do celular).
+ */
+export function textoDatasDaPessoa(args: {
+  nome: string;
+  mes: string;
+  itens: { data: DataISO; funcao: string; emoji: string }[];
+  linkArquivo: string;
+}): string {
+  const { nome, mes, itens, linkArquivo } = args;
+  const ordenados = itens.toSorted((a, b) => a.data.localeCompare(b.data));
+  return [
+    `Olá, ${nome}! 👋`,
+    "",
+    `Suas datas na escala de *${mesPorExtenso(`${mes}-01`)}*:`,
+    "",
+    ...ordenados.map((i) => `• ${formatarBR(i.data).slice(0, 5)}: ${i.emoji} ${i.funcao}`),
+    "",
+    `📅 Para colocar tudo na sua agenda (com lembretes), abra: ${linkArquivo}`,
+    "",
+    "Algum imprevisto? Avise o quanto antes.",
+    "Grato!",
+  ].join("\n");
 }

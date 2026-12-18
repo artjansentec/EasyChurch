@@ -34,7 +34,7 @@ Cada pessoa tem, para **cada função**, uma destas marcas:
 
 Também é possível registrar:
 - **Datas indisponíveis** (viagem, trabalho etc.).
-- **Telefone e e-mail**, para lembretes e Google Agenda.
+- **Telefone** (opcional), para o coordenador mandar as mensagens individuais.
 
 > Exemplo: alguém que só canta fica com ✅ em Cânticos e ❌ no resto.
 
@@ -79,11 +79,15 @@ Qualquer outra combinação **não é permitida**.
 
 ## 5. Lembretes
 
-| Para quem | Quando |
-|---|---|
-| Todos os escalados | Resumo mensal com as datas do mês + convite no Google Agenda |
-| Quem traz a **Mensagem** | **60 dias** e **30 dias** antes (e o lembrete da agenda) |
-| Eventos da igreja | No resumo mensal e depois **30, 14, 7 e 1 dia** antes |
+O site **não envia nada sozinho**. Ele prepara as mensagens e o coordenador encaminha.
+
+| Para quem | Como | Quando |
+|---|---|---|
+| Todos os escalados | Mensagem individual com as datas do mês + **link do arquivo da agenda** (abre e salva tudo na agenda do celular) | Antes do mês começar |
+| Quem assume uma vaga | Aviso com o **link do Google Agenda** já preenchido (toca e salva) | Na troca |
+| Quem traz a **Mensagem** | Lembretes **60 dias** e **30 dias** antes, dentro do arquivo da agenda | Automático na agenda da pessoa |
+| Todos os escalados | Lembretes 1 dia e 2 horas antes, dentro do arquivo da agenda | Automático na agenda da pessoa |
+| Eventos da igreja | Lista de avisos **30, 14, 7 e 1 dia** antes para o coordenador encaminhar | Tela Avisos |
 
 ## 6. Mensagem padrão da escala
 
@@ -126,7 +130,7 @@ O coordenador **encaminha** a resposta para a Comunidade.
 ## 8. Custo zero
 
 - Nenhum serviço pago.
-- Mensagens automáticas individuais vão pelo **Google Agenda e pelo e-mail**, não pelo WhatsApp.
+- O site não envia mensagens nem e-mails sozinho: a agenda vai por **link ou arquivo** dentro da mensagem que o coordenador encaminha. Nenhuma conta Google é conectada.
 - Se um dia quiserem que o bot envie sozinho, isso passa a ser **cobrado pela Meta**. Só será ligado por decisão da igreja.
 
 ---
@@ -135,5 +139,5 @@ O coordenador **encaminha** a resposta para a Comunidade.
 
 - [ ] A Oferta pode ser combinada com outra função no mesmo dia? (por enquanto: não)
 - [ ] Lista de pessoas e preferências iniciais.
-- [ ] Quem são os coordenadores autorizados e quais permissões cada um tem?
+- [ ] Quem são os coordenadores autorizados e quais permissões cada um tem? (cada um entra com usuário e senha criados pelo administrador)
 - [ ] Número do bot: fixo ou chip?

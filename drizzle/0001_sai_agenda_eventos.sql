@@ -1,1 +1,0 @@
-DROP TABLE "agenda_eventos" CASCADE;

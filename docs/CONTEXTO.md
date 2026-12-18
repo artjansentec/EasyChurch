@@ -181,3 +181,8 @@ Se a Meta pedir **forma de pagamento**, o usuário vai avisar antes de colocar q
 - `eventos` (id, titulo, data_hora, local, descricao, banner)
 - `coordenadores` (pessoa_id, telefone_autorizado, permissao)
 - `lembretes_enviados` (tipo, referencia, data_envio), para não repetir lembretes
+
+## Atualização (18/12/2026)
+
+- **Login:** usuário e senha simples (não precisa de Google).
+- **Agenda:** vai por **link ou arquivo** dentro da mensagem que o coordenador encaminha, não pelo site. Sem conta Google conectada e sem e-mail automático.

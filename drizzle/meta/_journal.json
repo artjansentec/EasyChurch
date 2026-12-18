@@ -12,22 +12,15 @@
     {
       "idx": 1,
       "version": "7",
-      "when": 1797600724015,
-      "tag": "0001_sai_agenda_eventos",
+      "when": 1797601732139,
+      "tag": "0001_login_usuario_senha",
       "breakpoints": true
     },
     {
       "idx": 2,
       "version": "7",
-      "when": 1797600724366,
-      "tag": "0002_convites_agenda",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797601113704,
-      "tag": "0003_convite_email",
+      "when": 1797601732511,
+      "tag": "0002_sem_email_login",
       "breakpoints": true
     }
   ]

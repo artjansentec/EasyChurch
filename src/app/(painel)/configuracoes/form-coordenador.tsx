@@ -6,13 +6,21 @@ import { Botao, cx } from "@/components/ui";
 
 const campo = "w-full rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado";
 
-export function FormCoordenador({ pessoas }: { pessoas: { id: number; nome: string; email: string }[] }) {
+export function FormCoordenador({
+  pessoas,
+  coordenadores,
+}: {
+  pessoas: { id: number; nome: string }[];
+  coordenadores: { pessoaId: number; usuario: string; permissao: "admin" | "escala" | "consulta"; telefoneWhatsapp: string | null }[];
+}) {
   const [pessoaId, setPessoaId] = useState("");
-  const [email, setEmail] = useState("");
+  const [usuario, setUsuario] = useState("");
+  const [senha, setSenha] = useState("");
   const [telefone, setTelefone] = useState("");
   const [permissao, setPermissao] = useState<"admin" | "escala" | "consulta">("escala");
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendente, iniciar] = useTransition();
+  const jaExiste = coordenadores.some((c) => c.pessoaId === Number(pessoaId));
 
   return (
     <form
@@ -22,11 +30,13 @@ export function FormCoordenador({ pessoas }: { pessoas: { id: number; nome: stri
         iniciar(async () => {
           const r = await salvarCoordenadorAction({
             pessoaId: Number(pessoaId),
-            emailLogin: email,
+            usuario,
+            senha,
             telefoneWhatsapp: telefone,
             permissao,
           });
-          setMsg(r.ok ? { ok: true, texto: "Salvo." } : { ok: false, texto: r.erro });
+          if (r.ok) setSenha("");
+          setMsg(r.ok ? { ok: true, texto: "Salvo. Passe o usuário e a senha para a pessoa." } : { ok: false, texto: r.erro });
         });
       }}
     >
@@ -37,7 +47,10 @@ export function FormCoordenador({ pessoas }: { pessoas: { id: number; nome: stri
           value={pessoaId}
           onChange={(e) => {
             setPessoaId(e.target.value);
-            setEmail(pessoas.find((p) => p.id === Number(e.target.value))?.email ?? "");
+            const c = coordenadores.find((x) => x.pessoaId === Number(e.target.value));
+            setUsuario(c?.usuario ?? "");
+            setPermissao(c?.permissao ?? "escala");
+            setTelefone(c?.telefoneWhatsapp ?? "");
           }}
           className={campo}
         >
@@ -58,8 +71,28 @@ export function FormCoordenador({ pessoas }: { pessoas: { id: number; nome: stri
         </select>
       </label>
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">
-        E-mail de login
-        <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={campo} />
+        Usuário
+        <input
+          required
+          value={usuario}
+          onChange={(e) => setUsuario(e.target.value)}
+          placeholder="ex.: joao.silva"
+          autoCapitalize="none"
+          autoComplete="off"
+          className={campo}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-bold text-suave">
+        {jaExiste ? "Nova senha (deixe vazio para manter)" : "Senha"}
+        <input
+          type="password"
+          required={!jaExiste}
+          minLength={8}
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+          autoComplete="new-password"
+          className={campo}
+        />
       </label>
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">
         WhatsApp do bot (com DDI)

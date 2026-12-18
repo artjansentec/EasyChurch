@@ -1,19 +1,76 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { datasDasPessoasNoMes } from "@/casos-de-uso/agenda";
 import { escalaDoDomingo } from "@/casos-de-uso/escala";
 import { Banner } from "@/components/banner";
 import { BotaoCopiar } from "@/components/escala/botoes";
-import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, Selo } from "@/components/ui";
+import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, cx, Selo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
 import { listarEventos } from "@/db/repos/eventos";
-import { diaPorExtenso, diasEntre, formatarBR, hojeBrasilia, paraData, somarDias } from "@/domain/datas";
+import { diaPorExtenso, diasEntre, formatarBR, hojeBrasilia, mesPorExtenso, paraData, somarDias, somarMeses } from "@/domain/datas";
 import { exigirLogin } from "@/lib/auth";
 
 // Figma: "07 Avisos" (celular) e "Desktop · Avisos".
-export default function PaginaAvisos() {
+export default function PaginaAvisos(props: PageProps<"/avisos">) {
   return (
     <Suspense fallback={<Carregando />}>
       <Conteudo />
+      <DatasDasPessoas searchParams={props.searchParams} />
     </Suspense>
+  );
+}
+
+/**
+ * Uma mensagem por pessoa com as datas dela no mês e o link do arquivo da agenda.
+ * O coordenador copia e manda no privado; a pessoa abre o arquivo e as datas entram na agenda.
+ */
+async function DatasDasPessoas({ searchParams }: { searchParams: PageProps<"/avisos">["searchParams"] }) {
+  await exigirLogin();
+  const { mes: pedido } = await searchParams;
+  const hoje = hojeBrasilia();
+  const padrao = Number(hoje.slice(8)) >= 20 ? somarMeses(hoje.slice(0, 7), 1) : hoje.slice(0, 7);
+  const mes = typeof pedido === "string" && /^\d{4}-\d{2}$/.test(pedido) ? pedido : padrao;
+  const pessoas = await datasDasPessoasNoMes(mes);
+  const link = (m: string, rotulo: string) => (
+    <Link
+      href={`/avisos?mes=${m}`}
+      scroll={false}
+      className={cx("rounded-full px-3 py-1 text-xs font-bold", m === mes ? "bg-dourado-claro text-dourado-texto" : "text-suave hover:text-texto")}
+    >
+      {rotulo}
+    </Link>
+  );
+  return (
+    <Cartao className="mt-6 mb-28 p-5 lg:mb-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="mr-auto font-bold">Datas de cada pessoa · {mesPorExtenso(`${mes}-01`)}</h3>
+        {link(somarMeses(mes, -1), "‹")}
+        {link(hoje.slice(0, 7), "Este mês")}
+        {link(somarMeses(hoje.slice(0, 7), 1), "Próximo")}
+        {link(somarMeses(mes, 1), "›")}
+      </div>
+      <p className="mt-1 text-sm text-suave">
+        Copie e mande no privado de cada um. O link abre um arquivo que coloca as datas, com lembretes, na agenda do celular.
+      </p>
+      {pessoas.length === 0 ? (
+        <p className="mt-4 text-sm text-suave">Ninguém escalado neste mês ainda. Gere a escala primeiro.</p>
+      ) : (
+        <ul className="mt-3">
+          {pessoas.map((p) => (
+            <li key={p.pessoaId} className="flex flex-wrap items-center gap-3 border-b border-borda py-3 text-sm last:border-0">
+              <span className="font-bold">{p.nome}</span>
+              <span className="text-suave">{p.quantidade === 1 ? "1 data" : `${p.quantidade} datas`}</span>
+              <span className="ml-auto flex gap-2">
+                <a href={p.linkArquivo} className={classeBotao("secundario", "px-3 py-1.5 text-xs")}>
+                  Arquivo
+                </a>
+                <BotaoCopiar texto={p.texto} className="px-3 py-1.5 text-xs" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Cartao>
   );
 }
 

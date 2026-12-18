@@ -7,12 +7,9 @@ const esquema = z.object({
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET precisa de pelo menos 32 caracteres"),
   /** Na Vercel, se não for definida, usa o domínio de produção do projeto. */
   APP_URL: z.string().url().default("http://localhost:3000"),
-  /** E-mail do primeiro administrador: ao entrar com Google ele vira coordenador admin. */
-  ADMIN_EMAIL: z.string().email().optional(),
-  ENCRYPTION_KEY: z.string().min(32).optional(),
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional(),
-  CRON_SECRET: z.string().optional(),
+  /** Primeiro acesso: enquanto não houver administrador, este usuário e senha criam o primeiro. */
+  ADMIN_USUARIO: z.string().min(3).optional(),
+  ADMIN_SENHA: z.string().min(8).optional(),
   WHATSAPP_TOKEN: z.string().optional(),
   WHATSAPP_PHONE_ID: z.string().optional(),
   WHATSAPP_APP_SECRET: z.string().optional(),

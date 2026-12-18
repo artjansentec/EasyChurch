@@ -1,11 +1,11 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema as s } from "../client";
 
 const colunas = {
   id: s.coordenadores.id,
   pessoaId: s.coordenadores.pessoaId,
   nome: s.pessoas.nome,
-  emailLogin: s.coordenadores.emailLogin,
+  usuario: s.coordenadores.usuario,
   telefoneWhatsapp: s.coordenadores.telefoneWhatsapp,
   permissao: s.coordenadores.permissao,
   ativo: s.coordenadores.ativo,
@@ -27,10 +27,58 @@ export async function coordenadorPorId(id: number) {
   return c;
 }
 
-export async function coordenadorPorEmail(email: string) {
-  const [c] = await base().where(
-    and(eq(s.coordenadores.emailLogin, email.toLowerCase()), eq(s.coordenadores.ativo, true)),
-  );
+/** Para o login: inclui o hash da senha e o bloqueio. */
+export async function coordenadorParaLogin(usuario: string) {
+  const [c] = await db()
+    .select({
+      id: s.coordenadores.id,
+      senhaHash: s.coordenadores.senhaHash,
+      tentativas: s.coordenadores.tentativas,
+      bloqueadoAte: s.coordenadores.bloqueadoAte,
+    })
+    .from(s.coordenadores)
+    .where(and(eq(s.coordenadores.usuario, usuario), eq(s.coordenadores.ativo, true)));
+  return c;
+}
+
+export async function senhaDoCoordenador(id: number) {
+  const [c] = await db()
+    .select({ senhaHash: s.coordenadores.senhaHash })
+    .from(s.coordenadores)
+    .where(eq(s.coordenadores.id, id));
+  return c?.senhaHash;
+}
+
+/** Erro conta tentativa; ao chegar no máximo, bloqueia por alguns minutos. Acerto zera. */
+export async function registrarTentativa(id: number, ok: boolean, maximo: number, bloqueioMin: number) {
+  const t = s.coordenadores.tentativas;
+  await db()
+    .update(s.coordenadores)
+    .set(
+      ok
+        ? { tentativas: 0, bloqueadoAte: null }
+        : {
+            tentativas: sql`case when ${t} + 1 >= ${maximo} then 0 else ${t} + 1 end`,
+            bloqueadoAte: sql`case when ${t} + 1 >= ${maximo} then now() + make_interval(mins => ${bloqueioMin}) else ${s.coordenadores.bloqueadoAte} end`,
+          },
+    )
+    .where(eq(s.coordenadores.id, id));
+}
+
+export async function existeAdminAtivo() {
+  const [c] = await db()
+    .select({ id: s.coordenadores.id })
+    .from(s.coordenadores)
+    .where(and(eq(s.coordenadores.ativo, true), eq(s.coordenadores.permissao, "admin")))
+    .limit(1);
+  return Boolean(c);
+}
+
+export async function coordenadorDaPessoa(pessoaId: number) {
+  const [c] = await db()
+    .select({ id: s.coordenadores.id })
+    .from(s.coordenadores)
+    .where(eq(s.coordenadores.pessoaId, pessoaId));
   return c;
 }
 
@@ -42,35 +90,34 @@ export async function coordenadorPorTelefone(telefone: string) {
   return c;
 }
 
+/** Cria ou altera. Sem senhaHash, mantém a senha atual (só vale para quem já existe). */
 export async function salvarCoordenador(dados: {
   pessoaId: number;
-  emailLogin: string;
+  usuario: string;
+  senhaHash?: string;
   telefoneWhatsapp?: string | null;
   permissao: "admin" | "escala" | "consulta";
 }) {
-  const valores = { ...dados, emailLogin: dados.emailLogin.toLowerCase(), ativo: true };
+  const { senhaHash, ...resto } = dados;
+  const valores = { ...resto, usuario: dados.usuario.toLowerCase(), ativo: true };
+  if (senhaHash) {
+    const comSenha = { ...valores, senhaHash, tentativas: 0, bloqueadoAte: null };
+    await db()
+      .insert(s.coordenadores)
+      .values(comSenha)
+      .onConflictDoUpdate({ target: s.coordenadores.pessoaId, set: comSenha });
+  } else {
+    await db().update(s.coordenadores).set(valores).where(eq(s.coordenadores.pessoaId, dados.pessoaId));
+  }
+}
+
+export async function trocarSenha(id: number, senhaHash: string) {
   await db()
-    .insert(s.coordenadores)
-    .values(valores)
-    .onConflictDoUpdate({ target: s.coordenadores.pessoaId, set: valores });
+    .update(s.coordenadores)
+    .set({ senhaHash, tentativas: 0, bloqueadoAte: null })
+    .where(eq(s.coordenadores.id, id));
 }
 
 export async function desativarCoordenador(id: number) {
   await db().update(s.coordenadores).set({ ativo: false }).where(eq(s.coordenadores.id, id));
-}
-
-// Tokens do link mágico (só o hash é guardado).
-
-export async function guardarToken(hash: string, email: string, expiraEm: Date) {
-  await db().insert(s.loginTokens).values({ hash, email: email.toLowerCase(), expiraEm });
-}
-
-/** Consome o token: só funciona uma vez e dentro da validade. */
-export async function consumirToken(hash: string): Promise<string | undefined> {
-  const [t] = await db()
-    .update(s.loginTokens)
-    .set({ usadoEm: new Date() })
-    .where(and(eq(s.loginTokens.hash, hash), isNull(s.loginTokens.usadoEm), gt(s.loginTokens.expiraEm, new Date())))
-    .returning({ email: s.loginTokens.email });
-  return t?.email;
 }

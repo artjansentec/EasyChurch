@@ -5,7 +5,7 @@
     "telefone": "5531900000000",
     "email": "exemplo@exemplo.com",
     "preferencias": { "canticos": "gosta", "abertura": "pode" },
-    "coordenador": { "emailLogin": "exemplo@exemplo.com", "telefoneWhatsapp": "5531900000000", "permissao": "admin" }
+    "coordenador": { "usuario": "exemplo", "senha": "troque-esta-senha", "telefoneWhatsapp": "5531900000000", "permissao": "admin" }
   },
   {
     "nome": "Outra Pessoa",

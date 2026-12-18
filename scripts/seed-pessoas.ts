@@ -8,6 +8,7 @@ config({ path: ".env.local" });
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { db, schema as s } from "../src/db/client";
+import { gerarHash } from "../src/lib/senha";
 
 type Nivel = "gosta" | "pode";
 interface PessoaArquivo {
@@ -17,7 +18,8 @@ interface PessoaArquivo {
   email?: string;
   /** slug da função → "gosta" | "pode". Função ausente = nunca. */
   preferencias?: Record<string, Nivel>;
-  coordenador?: { emailLogin: string; telefoneWhatsapp?: string; permissao: "admin" | "escala" | "consulta" };
+  /** A senha só é gravada como hash. Troque-a no painel depois do primeiro acesso. */
+  coordenador?: { usuario: string; senha: string; telefoneWhatsapp?: string; permissao: "admin" | "escala" | "consulta" };
 }
 
 async function main() {
@@ -50,7 +52,8 @@ async function main() {
     if (p.coordenador) {
       const c = {
         pessoaId: id,
-        emailLogin: p.coordenador.emailLogin.toLowerCase(),
+        usuario: p.coordenador.usuario.toLowerCase(),
+        senhaHash: await gerarHash(p.coordenador.senha),
         telefoneWhatsapp: p.coordenador.telefoneWhatsapp?.replace(/\D/g, "") || null,
         permissao: p.coordenador.permissao,
         ativo: true,

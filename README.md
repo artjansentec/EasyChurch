@@ -2,14 +2,14 @@
 
 Ferramenta gratuita para organizar a vida da igreja: **escalas de domingo, eventos, lembretes e avisos no WhatsApp**.
 
-> Status: 🔨 Fases 1 a 3 prontas (painel, escala, Google Agenda, e-mails e banners); falta o bot do WhatsApp. O que falta está no [`BACKLOG.md`](BACKLOG.md); o que mudou, em [`docs/o-que-mudou/`](docs/o-que-mudou/) ([v0.1](docs/o-que-mudou/v0.1.md), [v0.2](docs/o-que-mudou/v0.2.md)). Para ligar o Google: [`docs/CONFIGURAR-GOOGLE.md`](docs/CONFIGURAR-GOOGLE.md). Regras em [`docs/REGRAS.md`](docs/REGRAS.md), arquitetura em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e histórico das decisões em [`docs/CONTEXTO.md`](docs/CONTEXTO.md).
+> Status: 🔨 Fases 1 a 3 prontas (painel, escala, agenda por link e banners); falta o bot do WhatsApp. O que falta está no [`BACKLOG.md`](BACKLOG.md); o que mudou, em [`docs/o-que-mudou/`](docs/o-que-mudou/) ([v0.1](docs/o-que-mudou/v0.1.md), [v0.2](docs/o-que-mudou/v0.2.md)). Regras em [`docs/REGRAS.md`](docs/REGRAS.md), arquitetura em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e histórico das decisões em [`docs/CONTEXTO.md`](docs/CONTEXTO.md).
 
 ## O que ela faz
 
 - 📋 **Escala de domingo** gerada automaticamente, distribuindo a carga de forma justa e respeitando as preferências de cada pessoa.
 - 🔄 **Substituições**: quando alguém avisa que não pode, o backup previsto assume e é avisado.
-- 📅 **Google Agenda**: cada pessoa recebe as datas em que está escalada direto na agenda dela.
-- ⏰ **Lembretes**: quem traz a mensagem é avisado com 1–2 meses de antecedência; eventos são lembrados mês a mês e com mais frequência quando se aproximam.
+- 📅 **Agenda**: cada pessoa recebe por mensagem um link que coloca as datas dela na agenda do celular (Google, Apple ou outra).
+- ⏰ **Lembretes**: os lembretes vêm na própria agenda (1 dia e 2 horas antes; quem traz a Mensagem, também 60 e 30 dias antes). Os avisos de eventos ficam prontos para o coordenador encaminhar.
 - 🖼️ **Banners** automáticos para os avisos e eventos.
 - 💬 **Bot oficial do WhatsApp**: coordenadores pedem a escala ou os avisos e recebem o texto pronto para encaminhar à Comunidade.
 
@@ -31,7 +31,7 @@ Telas de celular:
 
 | # | Tela | O que faz |
 |---|---|---|
-| 01 | Login | Entrada por link mágico no e-mail (só coordenadores) |
+| 01 | Login | Usuário e senha (só coordenadores) |
 | 02 | Escala | Próximo domingo, funções, backups, Copiar texto, Gerar meses |
 | 03 | Trocar pessoa | Substituição pelo backup previsto, sem expor o motivo |
 | 04 | Pessoas | Lista com as funções que cada um gosta |
@@ -48,14 +48,14 @@ Telas de celular:
 | Site / painel | Next.js na Vercel | Hobby (grátis) |
 | Banco de dados | Neon (Postgres) | Grátis |
 | Bot | WhatsApp Cloud API (oficial) | Grátis enquanto o bot só **responde** |
-| Agenda e e-mail | Conta Google da igreja | Grátis |
+| Agenda | Link e arquivo `.ics` gerados pelo site | Grátis, sem conta Google |
 | Banners | Vercel OG (imagem gerada pelo site) | Grátis |
 
 ## Fases
 
-- [ ] **Fase 1:** site, banco, cadastro de pessoas e geração da escala com botão "Copiar".
-- [ ] **Fase 2:** Google Agenda, convites e lembretes por e-mail.
-- [ ] **Fase 3:** banners automáticos.
+- [x] **Fase 1:** site, banco, cadastro de pessoas e geração da escala com botão "Copiar".
+- [x] **Fase 2:** agenda por link ou arquivo, com lembretes.
+- [x] **Fase 3:** banners automáticos.
 - [ ] **Fase 4:** bot oficial do WhatsApp.
 
 ## Licença

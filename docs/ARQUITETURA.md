@@ -17,18 +17,15 @@ flowchart LR
         UI[Páginas do painel]
         API[Rotas de API]
         D[Domínio<br/>regras puras]
-        CR[Cron diário]
     end
     UI --> D
     API --> D
-    CR --> D
     D --> DB[(Neon<br/>Postgres)]
-    CR --> G[Google Agenda]
-    CR --> GM[Gmail]
     API --> OG[Banner<br/>Vercel OG]
+    API --> ICS[Arquivo da agenda<br/>.ics por link]
 ```
 
-**Princípio central:** toda regra de negócio (escala, substituição, combinações, texto da mensagem, lembretes) fica numa camada de **domínio pura**, sem banco e sem rede. O painel, o bot e o cron chamam as mesmas funções. Assim:
+**Princípio central:** toda regra de negócio (escala, substituição, combinações, texto da mensagem, lembretes) fica numa camada de **domínio pura**, sem banco e sem rede. O painel e o bot chamam as mesmas funções. Assim:
 
 - a regra é escrita **uma vez** e testada com testes automáticos;
 - o comando `escala` do bot e o botão **Copiar** do painel geram **exatamente o mesmo texto**.
@@ -38,14 +35,14 @@ flowchart LR
 | Camada | Escolha | Motivo |
 |---|---|---|
 | Linguagem | TypeScript | Um idioma só no site, nas rotas e nas regras |
-| Framework | Next.js (App Router) | Páginas, rotas de API, cron e banners no mesmo projeto, grátis na Vercel |
+| Framework | Next.js (App Router) | Páginas, rotas de API e banners no mesmo projeto, grátis na Vercel |
 | Banco | Neon (Postgres) + driver `@neondatabase/serverless` | Grátis, não pausa como o Supabase |
 | Acesso ao banco | Drizzle ORM + drizzle-kit (migrações) | Leve, tipado, funciona bem em serverless |
 | Validação | Zod | Valida formulários, comandos do bot e variáveis de ambiente |
 | Testes | Vitest | Testa o domínio (algoritmo da escala) sem banco |
 | Estilo | Tailwind CSS | Telas simples agora, fácil de trocar quando o visual for desenhado |
 | Banners | `next/og` (`ImageResponse`) | Gera PNG por URL, sem serviço externo |
-| Google | `googleapis` com OAuth da conta da igreja | Agenda (convites) e Gmail (e-mails) |
+| Agenda | Arquivo `.ics` e link do Google Agenda, gerados pelo site | Sem conta Google e sem envio automático: o coordenador manda pela mensagem |
 | WhatsApp | `fetch` direto na Graph API | Sem SDK, menos dependências |
 
 Fuso horário fixo: **America/Sao_Paulo**. Datas de domingo são guardadas como `date` (sem hora).
@@ -62,10 +59,9 @@ src/
       calendario/           # domingos sem culto
       eventos/              # eventos da igreja (Fase 3)
       coordenadores/        # quem pode usar o painel e o bot
-    login/                  # pedir link mágico
+    login/                  # usuário e senha
     api/
-      auth/                 # verificar link mágico, sair
-      cron/diario/          # rotina diária (lembretes, agenda, resumo)
+      agenda/[arquivo]/     # arquivo .ics de um link assinado
       whatsapp/             # webhook do bot (Fase 4)
       banner/               # imagens dos banners (Fase 3)
   domain/                   # REGRAS PURAS: sem banco, sem rede, 100% testadas
@@ -88,11 +84,10 @@ src/
     repos/                  # leitura e gravação por assunto
   casos-de-uso/             # orquestra: lê do banco, chama o domínio, grava
     escala.ts               # gerar, falta, editar, travar, textos
-    login.ts                # link mágico
+    login.ts                # usuário e senha (scrypt), bloqueio após 5 erros
   actions/                  # Server Actions ("controllers"): validam com Zod e checam permissão
   integracoes/              # serviços externos (finos, sem regra)
-    email.ts                # Fase 1: terminal em dev; Fase 2: Gmail
-    google/agenda.ts        # Fase 2
+    banner.tsx              # banner em imagem (Vercel OG)
     whatsapp.ts             # Fase 4
   lib/
     auth.ts                 # usuário atual e verificação de permissão
@@ -134,11 +129,8 @@ erDiagram
 | `escalacoes` | id, data, funcao_id, vaga, pessoa_id, backup_pessoa_id, origem, travada | `vaga` = 1 ou 2 (Ajudantes). `origem`: `auto` \| `manual` \| `substituicao`. `travada = true` impede que uma nova geração sobrescreva uma edição manual |
 | `substituicoes` | id, escalacao_id, saiu_pessoa_id, entrou_pessoa_id, criado_em, criado_por | Histórico. Conta para a carga de quem entrou |
 | `eventos` | id, titulo, inicio, local, descricao, imagem_url | Fase 3 |
-| `coordenadores` | pessoa_id, email_login, telefone_whatsapp, permissao | permissao: `admin` \| `escala` \| `consulta` (a confirmar) |
-| `login_tokens` | hash, email, expira_em, usado_em | Link mágico (guarda só o hash) |
-| `convites_agenda` | data, funcao_id, vaga, pessoa_id, google_event_id | Convite do Google de cada vaga. Ligado à vaga (e não à escalação), porque gerar de novo recria as escalações |
-| `envios` | tipo, referencia, destinatario, enviado_em | **Único** por (tipo, referencia, destinatario): impede lembrete repetido |
-| `config` | chave, valor | Ex.: refresh token do Google (criptografado), textos padrão |
+| `coordenadores` | pessoa_id, usuario, senha_hash, tentativas, bloqueado_ate, telefone_whatsapp, permissao | permissao: `admin` \| `escala` \| `consulta`. Senha só como hash scrypt |
+| `config` | chave, valor | Ajustes futuros (ex.: janela de carga) |
 
 Restrições importantes no banco:
 - `escalacoes`: único por (data, funcao_id, vaga).
@@ -182,33 +174,29 @@ Gerar de novo um mês **só refaz vagas não travadas e futuras**. O passado nun
 | Rota | Quem usa | Proteção |
 |---|---|---|
 | Páginas `(painel)` | Coordenadores | Sessão por cookie (`httpOnly`, assinado) + permissão |
-| `POST /api/auth/link` | Qualquer um | Só envia o link se o e-mail for de um coordenador. Resposta igual em todos os casos (não revela quem é coordenador) |
-| `GET /api/auth/verificar` | Quem clicou no link | Token de uso único, expira em 15 min |
-| `GET /api/cron/diario` | Vercel Cron | Cabeçalho `Authorization: Bearer CRON_SECRET` |
+| Login (`/login`) | Coordenadores | Usuário e senha. Mesma resposta para usuário inexistente e senha errada; 5 erros bloqueiam por 15 min |
+| `GET /api/agenda/[arquivo]` | Quem recebeu o link | Link assinado (HMAC): não dá para trocar o número e ver a agenda de outra pessoa |
 | `GET/POST /api/whatsapp` | Meta | Verificação do webhook + assinatura `X-Hub-Signature-256` + número na lista de coordenadores |
 | `GET /api/banner/...` | Navegador e WhatsApp | Público: os banners só mostram data, horário e título, sem nomes |
 
 As ações do painel (gerar, editar, falta) são **Server Actions**, que checam a permissão antes de chamar o domínio.
 
-## 8. Rotina diária (`/api/cron/diario`)
+## 8. Agenda e lembretes (sem envio automático)
 
-Um único cron por dia (limite do plano Hobby), às **08:00 de Brasília** (`0 11 * * *` em UTC). Ele é **idempotente**: se rodar duas vezes, não envia nada repetido, graças à tabela `envios`.
+O site **não manda nada sozinho** e não se conecta a nenhuma conta Google. O coordenador encaminha; a pessoa salva na agenda dela.
 
-| Tarefa | Quando | Canal | Fase |
-|---|---|---|---|
-| Criar ou atualizar os convites das escalações futuras | Todo dia | Google Agenda | 2 |
-| Resumo do mês para cada escalado | Dia 25 do mês anterior | E-mail + convites | 2 |
-| Lembrete de quem traz a Mensagem | 60 e 30 dias antes | E-mail | 2 |
-| Lembrete de eventos | 30, 14, 7 e 1 dia antes | E-mail + no resumo | 2 e 3 |
-| Avisar coordenadores sobre vagas vazias | Vagas nos próximos 30 dias | E-mail | 2 |
+| O quê | Como chega | Onde está no painel |
+|---|---|---|
+| Datas de cada pessoa no mês | Mensagem individual com as datas + link do **arquivo `.ics`** (abre e adiciona tudo, com lembretes) | Avisos › Datas de cada pessoa |
+| Aviso de quem assume uma vaga | Mensagem com o **link do Google Agenda** já preenchido: a pessoa toca e salva (como um RSVP) | Escala › Trocar |
+| Escala do domingo | Texto + banner para a Comunidade | Avisos / Escala |
+| Lembrete da Mensagem (60 e 30 dias) | Alarmes dentro do arquivo `.ics` | automático na agenda da pessoa |
+| Lembrete da escala (1 dia e 2 horas) | Alarmes dentro do arquivo `.ics` e do evento | automático na agenda da pessoa |
+| Eventos (30, 14, 7 e 1 dia) | Lista "Próximos avisos" para o coordenador encaminhar | Avisos |
 
-`domain/lembretes/planejar.ts` recebe a data de hoje e os dados e devolve a lista do que enviar. O cron só executa. Isso deixa a regra testável sem esperar o calendário.
-
-Cada aviso usa "faltam **até** N dias" (e não "exatamente N"): se a rotina não rodar num dia, o aviso sai no dia seguinte, e a tabela `envios` impede que saia duas vezes. A rotina faz no máximo 60 operações na agenda e 80 e-mails por dia (o resto fica para o dia seguinte) e para depois de 3 falhas seguidas.
-
-Além da rotina, mexer na escala (gerar, trocar, editar, marcar sem culto) atualiza a agenda logo em seguida, em segundo plano (`after()`), e quem assume uma vaga recebe o aviso por e-mail.
-
-O Google é chamado direto pela API REST (`src/integracoes/google/`), sem a biblioteca `googleapis`.
+- `domain/agenda/ics.ts` gera o arquivo e o link (função pura, testada). O horário vai em UTC (Brasília é UTC-3 o ano todo).
+- Cada evento tem um identificador fixo por vaga: abrir o arquivo de novo **atualiza** em vez de duplicar.
+- O arquivo é gerado na hora em que o link é aberto, então sempre reflete a escala atual.
 
 ## 9. Bot do WhatsApp (Fase 4)
 
@@ -237,7 +225,8 @@ sequenceDiagram
 - O repositório é **público**. Telefones, e-mails, tokens e a lista real de pessoas **nunca** entram no git.
 - `scripts/seed-pessoas.ts` lê um arquivo `pessoas.local.json` que está no `.gitignore`. Também dá para cadastrar tudo pelo painel.
 - Os segredos ficam só nas variáveis de ambiente da Vercel (e num `.env.local` fora do git para desenvolvimento).
-- O refresh token do Google é guardado no banco **criptografado** com `ENCRYPTION_KEY`.
+- Senhas guardadas só como hash scrypt com sal. O primeiro administrador vem de `ADMIN_USUARIO`/`ADMIN_SENHA`, que só valem enquanto não existir nenhum administrador.
+- Os links do arquivo da agenda são assinados com o `SESSION_SECRET` e não mostram dados além das datas e funções da pessoa.
 - Avisos de substituição **não têm campo de motivo** no código, não só no texto.
 
 ### Variáveis de ambiente
@@ -247,24 +236,21 @@ sequenceDiagram
 | `DATABASE_URL` | 1 (criada pela integração Neon) |
 | `SESSION_SECRET` | 1 |
 | `APP_URL` | opcional (na Vercel usa o domínio de produção) |
-| `ENCRYPTION_KEY` | opcional (sem ela usa o `SESSION_SECRET`) |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 2 (login com Google, agenda e Gmail) |
-| `ADMIN_EMAIL` | 2 (primeiro administrador) |
-| `CRON_SECRET` | 2 |
+| `ADMIN_USUARIO`, `ADMIN_SENHA` | primeiro acesso (cria o primeiro administrador) |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | 4 |
 
 ## 11. Telas (Figma: celular e computador, claro e escuro)
 
 | Rota | Tela do Figma | O que faz |
 |---|---|---|
-| `/login` | 01 Login | Pede o link de acesso por e-mail |
+| `/login` | 01 Login | Usuário e senha |
 | `/escala` | 02 Escala / Desktop · Escala | Domingos do mês, funções com backup, Trocar, prévia do WhatsApp, Copiar, Gerar meses |
 | `/escala/trocar/[id]` | 03 Trocar pessoa | Gaveta no celular: backup previsto, outras opções, confirmação e aviso |
 | `/pessoas` | 04 Pessoas / Desktop · Pessoas | Lista no celular; matriz de preferências no computador |
 | `/pessoas/[id]`, `/pessoas/nova` | 05 Cadastro de pessoa | Preferências, datas indisponíveis, contato |
 | `/agenda` | 06 Agenda / Desktop · Agenda | Calendário, eventos (criar, editar, apagar), domingos sem culto |
-| `/avisos` | 07 Avisos / Desktop · Avisos | Banner, texto e próximos lembretes |
-| `/configuracoes` | (sem desenho) | Coordenadores e permissões |
+| `/avisos` | 07 Avisos / Desktop · Avisos | Banner, texto, próximos lembretes e as datas de cada pessoa (mensagem + arquivo da agenda) |
+| `/configuracoes` | (sem desenho) | Trocar a própria senha; coordenadores com usuário, senha e permissão |
 | `/api/banner/escala/[data]`, `/api/banner/evento/[id]` | — | Banner em PNG 1080×1350 (público: não tem nomes) |
 | `/api/health` | — | App e banco no ar |
 
@@ -281,13 +267,13 @@ Componentes visuais em `src/components/`. Cores e fontes em `src/app/globals.css
 | Fase | Entrega | Pronto quando |
 |---|---|---|
 | **1** | Projeto Next.js, banco e migrações, login, cadastros, calendário, geração e edição da escala, falta com backup, **Copiar** | Gerar 3 meses de escala, editar, marcar falta e copiar o texto exato da seção 6 do REGRAS.md |
-| **2** | OAuth Google da igreja, convites na agenda, e-mails, cron diário | Uma pessoa escalada recebe o convite e o lembrete 60/30 dias da Mensagem |
+| **2** | Agenda por link e arquivo `.ics`, mensagens individuais, login com usuário e senha | Uma pessoa recebe a mensagem, abre o arquivo e as datas entram na agenda com os lembretes |
 | **3** | Eventos e banners | Baixar o banner de um evento e da escala |
 | **4** | Bot oficial do WhatsApp | Coordenador manda `escala` e recebe o texto + banner |
 
 ## 13. Decisões a confirmar
 
-1. ~~Login~~ **Decidido:** "Entrar com Google" é o principal; o link por e-mail continua como opção (sai pelo Gmail da igreja). O `ADMIN_EMAIL` vira o primeiro administrador.
+1. ~~Login~~ **Decidido (18/12/2026):** usuário e senha simples. ~~Google Agenda pela API~~ **Decidido:** agenda por link ou arquivo enviado na mensagem, sem conta Google nem e-mail automático.
 2. **Janela de carga:** 8 semanas é razoável para equilibrar sem "punir" quem fez muito há muito tempo. Pode ser ajustada em `config`.
 3. **Resumo mensal no dia 25** do mês anterior, para dar tempo de avisar trocas.
 4. **Permissões dos coordenadores** (`admin` / `escala` / `consulta`): pendente no REGRAS.md.

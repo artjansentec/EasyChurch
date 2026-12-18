@@ -1,37 +1,45 @@
 "use client";
 
 import { useActionState } from "react";
-import { type EstadoLogin, pedirLinkAction } from "@/actions/auth";
+import { entrarAction, type EstadoLogin } from "@/actions/auth";
 import { Botao } from "@/components/ui";
 
-export function FormLogin() {
-  const [estado, enviar, pendente] = useActionState<EstadoLogin, FormData>(pedirLinkAction, {
-    enviado: false,
-  });
+const campo =
+  "rounded-xl border border-borda bg-superficie px-4 py-3.5 text-sm outline-none focus:border-dourado";
 
-  if (estado.enviado) {
-    return (
-      <p className="mt-6 rounded-xl bg-verde-claro p-4 text-sm text-verde">
-        Se este e-mail for de um coordenador, o link chega em instantes. Confira a caixa de entrada.
-      </p>
-    );
-  }
+export function FormLogin() {
+  const [estado, enviar, pendente] = useActionState<EstadoLogin, FormData>(entrarAction, {});
 
   return (
     <form action={enviar} className="mt-6 flex flex-col gap-3">
       <input
-        name="email"
-        type="email"
+        name="usuario"
         required
-        autoComplete="email"
-        aria-label="E-mail"
-        placeholder="seu@email.com"
-        className="rounded-xl border border-borda bg-superficie px-4 py-3.5 text-sm outline-none focus:border-dourado"
+        autoComplete="username"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        aria-label="Usuário"
+        placeholder="Usuário"
+        className={campo}
+      />
+      <input
+        name="senha"
+        type="password"
+        required
+        autoComplete="current-password"
+        aria-label="Senha"
+        placeholder="Senha"
+        className={campo}
       />
       <Botao disabled={pendente} className="py-3.5">
-        {pendente ? "Enviando…" : "Enviar link"}
+        {pendente ? "Entrando…" : "Entrar"}
       </Botao>
-      {estado.erro && <p className="text-sm text-vermelho">{estado.erro}</p>}
+      {estado.erro && (
+        <p role="alert" className="text-sm text-vermelho">
+          {estado.erro}
+        </p>
+      )}
     </form>
   );
 }

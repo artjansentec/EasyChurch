@@ -1,39 +1,50 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
-import { consumirToken, coordenadorPorEmail, guardarToken } from "@/db/repos/coordenadores";
-import { enviadorEmail } from "@/integracoes/email";
+import * as repo from "@/db/repos/coordenadores";
+import { criarPessoa } from "@/db/repos/pessoas";
 import { env } from "@/lib/env";
+import { conferirSenha, conferirSenhaFalsa, gerarHash } from "@/lib/senha";
 import { criarSessao } from "@/lib/session";
 
-const VALIDADE_MIN = 15;
+const MAX_TENTATIVAS = 5;
+const BLOQUEIO_MIN = 15;
 
-function hash(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
+export type ResultadoLogin = "ok" | "invalido" | "bloqueado";
 
 /**
- * Envia o link mágico se o e-mail for de um coordenador.
- * Não informa se o e-mail existe: a tela mostra sempre a mesma mensagem.
+ * Login com usuário e senha.
+ * Primeiro acesso: enquanto não existir nenhum administrador, ADMIN_USUARIO + ADMIN_SENHA
+ * (variáveis da Vercel) criam o primeiro administrador. Depois disso elas não valem mais.
  */
-export async function pedirLink(email: string): Promise<void> {
-  const coord = await coordenadorPorEmail(email);
-  if (!coord) return;
-  const token = randomBytes(32).toString("base64url");
-  await guardarToken(hash(token), coord.emailLogin, new Date(Date.now() + VALIDADE_MIN * 60_000));
-  const link = `${env().APP_URL}/api/auth/verificar?token=${token}`;
-  await (await enviadorEmail()).enviar({
-    para: coord.emailLogin,
-    assunto: "Seu link de acesso ao EasyChurch",
-    texto: `Olá, ${coord.nome}!\n\nPara entrar no painel, abra o link abaixo (vale por ${VALIDADE_MIN} minutos e só funciona uma vez):\n\n${link}\n\nSe não foi você que pediu, ignore este e-mail.`,
-  });
+export async function entrar(usuarioDigitado: string, senha: string): Promise<ResultadoLogin> {
+  const usuario = usuarioDigitado.trim().toLowerCase();
+  const c = await repo.coordenadorParaLogin(usuario);
+
+  if (!c) {
+    const { ADMIN_USUARIO, ADMIN_SENHA } = env();
+    const ehAdminInicial =
+      ADMIN_USUARIO && ADMIN_SENHA && usuario === ADMIN_USUARIO.toLowerCase() && senha === ADMIN_SENHA;
+    if (ehAdminInicial && !(await repo.existeAdminAtivo())) {
+      const pessoaId = await criarPessoa({ nome: ADMIN_USUARIO, apelido: ADMIN_USUARIO });
+      await repo.salvarCoordenador({ pessoaId, usuario, senhaHash: await gerarHash(senha), permissao: "admin" });
+      const novo = await repo.coordenadorParaLogin(usuario);
+      await criarSessao(novo!.id);
+      return "ok";
+    }
+    await conferirSenhaFalsa(senha);
+    return "invalido";
+  }
+
+  if (c.bloqueadoAte && c.bloqueadoAte > new Date()) return "bloqueado";
+  const ok = await conferirSenha(senha, c.senhaHash);
+  await repo.registrarTentativa(c.id, ok, MAX_TENTATIVAS, BLOQUEIO_MIN);
+  if (!ok) return c.tentativas + 1 >= MAX_TENTATIVAS ? "bloqueado" : "invalido";
+  await criarSessao(c.id);
+  return "ok";
 }
 
-/** Troca o token do link por uma sessão. Devolve false se o link for inválido ou vencido. */
-export async function entrarComToken(token: string): Promise<boolean> {
-  const email = await consumirToken(hash(token));
-  if (!email) return false;
-  const coord = await coordenadorPorEmail(email);
-  if (!coord) return false;
-  await criarSessao(coord.id);
+export async function trocarMinhaSenha(coordenadorId: number, atual: string, nova: string): Promise<boolean> {
+  const hash = await repo.senhaDoCoordenador(coordenadorId);
+  if (!hash || !(await conferirSenha(atual, hash))) return false;
+  await repo.trocarSenha(coordenadorId, await gerarHash(nova));
   return true;
 }

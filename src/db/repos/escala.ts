@@ -152,3 +152,31 @@ export async function listarDomingosMarcados(inicio: DataISO, fim: DataISO) {
     .where(and(gte(s.domingos.data, inicio), lte(s.domingos.data, fim)))
     .orderBy(asc(s.domingos.data));
 }
+
+/** Titulares com função e nome, para a agenda e as mensagens individuais. */
+export async function escaladosComFuncao(inicio: DataISO, fim: DataISO, pessoaId?: number) {
+  return db()
+    .select({
+      id: s.escalacoes.id,
+      data: s.escalacoes.data,
+      funcaoId: s.escalacoes.funcaoId,
+      vaga: s.escalacoes.vaga,
+      pessoaId: s.escalacoes.pessoaId,
+      slug: s.funcoes.slug,
+      funcao: s.funcoes.nome,
+      emoji: s.funcoes.emoji,
+      apelido: s.pessoas.apelido,
+      nome: s.pessoas.nome,
+    })
+    .from(s.escalacoes)
+    .innerJoin(s.funcoes, eq(s.funcoes.id, s.escalacoes.funcaoId))
+    .innerJoin(s.pessoas, eq(s.pessoas.id, s.escalacoes.pessoaId))
+    .where(
+      and(
+        gte(s.escalacoes.data, inicio),
+        lte(s.escalacoes.data, fim),
+        pessoaId === undefined ? undefined : eq(s.escalacoes.pessoaId, pessoaId),
+      ),
+    )
+    .orderBy(asc(s.escalacoes.data), asc(s.funcoes.ordem));
+}

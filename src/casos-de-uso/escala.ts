@@ -1,4 +1,5 @@
 import "server-only";
+import { eventoDaEscala, linkGoogleAgenda } from "@/domain/agenda/ics";
 import { carregarContexto, carregarHistorico, listarFuncoes } from "@/db/repos/contexto";
 import * as repo from "@/db/repos/escala";
 import {
@@ -130,9 +131,6 @@ export async function registrarFalta(escalacaoId: number, coordenadorId: number,
   const entrou = contexto.pessoas.find((p) => p.id === r.entrou);
   return {
     entrou: entrou ? { id: entrou.id, nome: entrou.apelido || entrou.nome } : null,
-    eraBackupPrevisto: r.eraBackupPrevisto,
-    funcao: funcao.nome,
-    data: escalacao.data,
     alertas: r.alertas,
     aviso: entrou
       ? textoAvisoSubstituto({
@@ -140,6 +138,9 @@ export async function registrarFalta(escalacaoId: number, coordenadorId: number,
           funcao: funcao.nome,
           data: escalacao.data,
           eraBackupPrevisto: r.eraBackupPrevisto,
+          linkAgenda: linkGoogleAgenda(
+            eventoDaEscala({ ...escalacao, slug: funcao.slug, funcao: funcao.nome, emoji: funcao.emoji }),
+          ),
         })
       : null,
   };
