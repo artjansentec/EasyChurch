@@ -2,7 +2,6 @@ import { neon } from "@neondatabase/serverless";
 import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { env } from "@/lib/env";
 import * as schema from "./schema";
 
 export type DB = NeonHttpDatabase<typeof schema>;
@@ -23,7 +22,9 @@ function ehLocal(url: string) {
  */
 export function db(): DB {
   if (instancia) return instancia;
-  const url = env().DATABASE_URL;
+  // Só a DATABASE_URL: scripts de banco (migração e funções) rodam sem as demais variáveis.
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL não definida.");
   if (ehLocal(url)) {
     const local = drizzlePg(new Pool({ connectionString: url }), { schema, casing: "snake_case" });
     Object.assign(local, {
