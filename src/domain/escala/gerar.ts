@@ -23,7 +23,8 @@ export interface ResultadoGeracao {
 export function gerarEscala(entrada: EntradaGeracao): ResultadoGeracao {
   const opcoes = { ...OPCOES_PADRAO, ...entrada.opcoes };
   const regras = new Regras(entrada.contexto, opcoes);
-  const historico = new HistoricoCarga(entrada.historico);
+  const segue = regras.seguidoras;
+  const historico = new HistoricoCarga(entrada.historico, new Set(segue.keys()));
   const sorteio = criarSorteio(opcoes.semente);
   const funcoes = [...entrada.contexto.funcoes].sort((a, b) => a.ordem - b.ordem);
 
@@ -45,12 +46,30 @@ export function gerarEscala(entrada: EntradaGeracao): ResultadoGeracao {
       if (t.pessoaId !== null) ocupar(t.pessoaId, t.funcaoId);
     }
 
+    const travada = (funcaoId: number, vaga: number) =>
+      travadas.find((t) => t.funcaoId === funcaoId && t.vaga === vaga);
+
+    // Funções juntas (Ceia e Oferta): se só a seguidora foi travada, a principal fica com a mesma pessoa.
+    for (const [seguidora, principal] of segue) {
+      const f = funcoes.find((x) => x.id === principal);
+      for (let vaga = 1; vaga <= (f?.qtdPorDomingo ?? 0); vaga++) {
+        const t = travada(seguidora, vaga);
+        if (!t || travada(principal, vaga)) continue;
+        doDia.push({ ...t, funcaoId: principal, origem: "auto", travada: false, backupPessoaId: null });
+        if (t.pessoaId !== null) ocupar(t.pessoaId, principal);
+      }
+    }
+    const preenchida = (funcaoId: number, vaga: number) =>
+      doDia.some((e) => e.funcaoId === funcaoId && e.vaga === vaga);
+
     // 2. Vagas livres, da função com menos candidatos para a com mais.
+    //    As seguidoras (Oferta) não entram: copiam a principal no fim.
     const vagas: { funcaoId: number; vaga: number; ordem: number; elegiveis: number }[] = [];
     for (const f of funcoes) {
+      if (segue.has(f.id)) continue;
       const elegiveis = regras.contarElegiveis(f.id, data);
       for (let vaga = 1; vaga <= f.qtdPorDomingo; vaga++) {
-        if (travadas.some((t) => t.funcaoId === f.id && t.vaga === vaga)) continue;
+        if (preenchida(f.id, vaga)) continue;
         vagas.push({ funcaoId: f.id, vaga, ordem: f.ordem, elegiveis });
       }
     }
@@ -86,7 +105,7 @@ export function gerarEscala(entrada: EntradaGeracao): ResultadoGeracao {
     // 3. Backups, depois que o dia inteiro está montado.
     const backupsNoDia = new Map<number, number>();
     for (const e of doDia) {
-      if (e.pessoaId === null || e.backupPessoaId !== null) continue;
+      if (segue.has(e.funcaoId) || e.pessoaId === null || e.backupPessoaId !== null) continue;
       const backup = escolherBackup(regras, {
         data,
         funcaoId: e.funcaoId,
@@ -99,6 +118,14 @@ export function gerarEscala(entrada: EntradaGeracao): ResultadoGeracao {
       e.backupPessoaId = backup;
       if (backup === null) alertas.push({ data, funcaoId: e.funcaoId, vaga: e.vaga, tipo: "sem_backup" });
       else backupsNoDia.set(backup, (backupsNoDia.get(backup) ?? 0) + 1);
+    }
+
+    // 4. Seguidoras copiam a principal (mesma pessoa e mesmo backup).
+    for (const [seguidora, principal] of segue) {
+      for (const p of doDia.filter((e) => e.funcaoId === principal)) {
+        if (travada(seguidora, p.vaga)) continue;
+        doDia.push({ ...p, funcaoId: seguidora, origem: "auto", travada: false });
+      }
     }
 
     escalacoes.push(...doDia.sort((a, b) => a.funcaoId - b.funcaoId || a.vaga - b.vaga));

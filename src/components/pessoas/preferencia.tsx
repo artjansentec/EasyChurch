@@ -14,20 +14,21 @@ export const ESTILO: Record<Nivel, string> = {
 };
 const PROXIMO: Record<Nivel, Nivel> = { gosta: "pode", pode: "nunca", nunca: "gosta" };
 
-function useNivel(pessoaId: number, funcaoId: number, inicial: Nivel) {
+/** `funcaoIds`: mais de uma quando as funções andam juntas (Ceia e Oferta). */
+function useNivel(pessoaId: number, funcaoIds: number[], inicial: Nivel) {
   const [nivel, setOtimista] = useOptimistic(inicial);
   const [pendente, iniciar] = useTransition();
   const mudar = (novo: Nivel) =>
     iniciar(async () => {
       setOtimista(novo);
-      await definirPreferenciaAction({ pessoaId, funcaoId, nivel: novo });
+      await definirPreferenciaAction({ pessoaId, funcaoIds, nivel: novo });
     });
   return { nivel, pendente, mudar };
 }
 
 /** Célula da matriz (computador): um clique avança Gosta → Pode → Nunca. */
-export function CelulaPreferencia(p: { pessoaId: number; funcaoId: number; funcao: string; nivel: Nivel }) {
-  const { nivel, pendente, mudar } = useNivel(p.pessoaId, p.funcaoId, p.nivel);
+export function CelulaPreferencia(p: { pessoaId: number; funcaoIds: number[]; funcao: string; nivel: Nivel }) {
+  const { nivel, pendente, mudar } = useNivel(p.pessoaId, p.funcaoIds, p.nivel);
   return (
     <button
       type="button"
@@ -41,8 +42,14 @@ export function CelulaPreferencia(p: { pessoaId: number; funcaoId: number; funca
 }
 
 /** Linha do cadastro (celular): três botões Gosta / Pode / Nunca. */
-export function SeletorPreferencia(p: { pessoaId: number; funcaoId: number; funcao: string; nivel: Nivel }) {
-  const { nivel, mudar } = useNivel(p.pessoaId, p.funcaoId, p.nivel);
+export function SeletorPreferencia(p: { pessoaId: number; funcaoIds: number[]; funcao: string; nivel: Nivel }) {
+  const { nivel, mudar } = useNivel(p.pessoaId, p.funcaoIds, p.nivel);
+  return <BotoesNivel funcao={p.funcao} nivel={nivel} mudar={mudar} />;
+}
+
+/** Gosta / Pode / Nunca. Usado também no cadastro novo, antes de a pessoa existir. */
+export function BotoesNivel(p: { funcao: string; nivel: Nivel; mudar: (n: Nivel) => void }) {
+  const { nivel, mudar } = p;
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-borda bg-superficie px-4 py-3">
       <span className="text-sm font-bold">{p.funcao}</span>

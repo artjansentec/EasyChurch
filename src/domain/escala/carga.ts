@@ -22,12 +22,13 @@ export interface Carga {
 export class HistoricoCarga {
   private itens: Atribuicao[] = [];
 
-  constructor(iniciais: Atribuicao[] = []) {
-    this.itens.push(...iniciais);
+  /** `ignorar`: funções que não contam carga (as que seguem outra, como a Oferta). */
+  constructor(iniciais: Atribuicao[] = [], private ignorar: ReadonlySet<number> = new Set()) {
+    for (const a of iniciais) this.registrar(a);
   }
 
   registrar(a: Atribuicao) {
-    this.itens.push(a);
+    if (!this.ignorar.has(a.funcaoId)) this.itens.push(a);
   }
 
   /** Carga nas `janelaSemanas` semanas antes de `data` (sem contar o próprio dia). */

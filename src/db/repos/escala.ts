@@ -78,24 +78,27 @@ export async function salvarGeracao(datas: DataISO[], escalacoes: Escalacao[]): 
 /** Grava uma substituição inteira numa transação. */
 export async function salvarSubstituicao(args: {
   atualizada: Escalacao;
+  juntas: Escalacao[];
   outras: Escalacao[];
   saiu: number;
   entrou: number | null;
   coordenadorId: number;
 }) {
-  const { atualizada, outras, saiu, entrou, coordenadorId } = args;
+  const { atualizada, juntas, outras, saiu, entrou, coordenadorId } = args;
   const d = db();
   const ops: BatchItem<"pg">[] = [
-    d
-      .update(s.escalacoes)
-      .set({
-        pessoaId: atualizada.pessoaId,
-        backupPessoaId: atualizada.backupPessoaId,
-        origem: "substituicao",
-        travada: true,
-        atualizadoEm: sql`now()`,
-      })
-      .where(eq(s.escalacoes.id, atualizada.id!)),
+    ...[atualizada, ...juntas].map((e) =>
+      d
+        .update(s.escalacoes)
+        .set({
+          pessoaId: e.pessoaId,
+          backupPessoaId: e.backupPessoaId,
+          origem: "substituicao",
+          travada: true,
+          atualizadoEm: sql`now()`,
+        })
+        .where(eq(s.escalacoes.id, e.id!)),
+    ),
     // A falta vira indisponibilidade no dia, para nenhuma regra escalar a pessoa de novo.
     d.insert(s.indisponibilidades).values({
       pessoaId: saiu,

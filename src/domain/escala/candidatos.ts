@@ -1,6 +1,7 @@
 import type { Contexto, DataISO, Frequencia, Nivel, Opcoes } from "../tipos";
 import type { Carga, HistoricoCarga } from "./carga";
 import { frequenciaParaAcumular, indexarCombinacoes, pesoFrequencia } from "./combinacoes";
+import { mapaSeguidoras } from "./juntas";
 
 export interface Candidato {
   pessoaId: number;
@@ -39,9 +40,12 @@ export class Regras {
   private indisp = new Map<number, { inicio: DataISO; fim: DataISO }[]>();
   private combos: ReturnType<typeof indexarCombinacoes>;
   readonly ativos: number[];
+  /** Função seguidora → principal (Oferta → Ceia). */
+  readonly seguidoras: Map<number, number>;
 
   constructor(readonly ctx: Contexto, opcoes: Opcoes) {
     this.opcoes = opcoes;
+    this.seguidoras = mapaSeguidoras(ctx.funcoes);
     for (const p of ctx.preferencias) this.prefs.set(`${p.pessoaId}-${p.funcaoId}`, p.nivel);
     for (const i of ctx.indisponibilidades) {
       const l = this.indisp.get(i.pessoaId) ?? [];
@@ -61,8 +65,15 @@ export class Regras {
     return !(this.indisp.get(pessoaId) ?? []).some((i) => i.inicio <= data && data <= i.fim);
   }
 
+  /** A função que manda no grupo (Oferta → Ceia; as outras → elas mesmas). */
+  principal(funcaoId: number): number {
+    return this.seguidoras.get(funcaoId) ?? funcaoId;
+  }
+
+  /** Funções juntas contam como uma só (Ceia + Oferta = uma função no dia). */
   frequenciaParaAcumular(funcoesNoDia: number[], nova: number): Frequencia | null {
-    return frequenciaParaAcumular(this.combos, funcoesNoDia, nova, this.opcoes.maxFuncoesPorPessoa);
+    const noDia = [...new Set(funcoesNoDia.map((f) => this.principal(f)))];
+    return frequenciaParaAcumular(this.combos, noDia, this.principal(nova), this.opcoes.maxFuncoesPorPessoa);
   }
 
   /** Quantas pessoas poderiam fazer a função no dia (para preencher as mais difíceis primeiro). */

@@ -8,6 +8,7 @@ import { Indisponibilidades } from "@/components/pessoas/indisponibilidades";
 import { SeletorPreferencia } from "@/components/pessoas/preferencia";
 import { Carregando } from "@/components/ui";
 import { hojeBrasilia } from "@/domain/datas";
+import { agruparFuncoes } from "@/domain/escala/juntas";
 import { exigirLogin, temPermissao } from "@/lib/auth";
 
 // Figma: "05 Cadastro de pessoa".
@@ -41,13 +42,19 @@ async function Conteudo({ params }: { params: PageProps<"/pessoas/[id]">["params
         <h2 className="text-[15px] font-bold">Preferências por função</h2>
         <p className="text-xs text-suave">{podeEditar ? "Toque para mudar." : "Somente leitura."}</p>
         <div className="mt-3 flex flex-col gap-2">
-          {funcoes.map((f) =>
+          {agruparFuncoes(funcoes).map((g) =>
             podeEditar ? (
-              <SeletorPreferencia key={f.id} pessoaId={pessoa.id} funcaoId={f.id} funcao={f.nome} nivel={nivel(f.id)} />
+              <SeletorPreferencia
+                key={g.principal.id}
+                pessoaId={pessoa.id}
+                funcaoIds={g.ids}
+                funcao={g.nome}
+                nivel={nivel(g.principal.id)}
+              />
             ) : (
-              <div key={f.id} className="flex justify-between rounded-2xl border border-borda bg-superficie px-4 py-3 text-sm">
-                <span className="font-bold">{f.nome}</span>
-                <span className="text-suave capitalize">{nivel(f.id)}</span>
+              <div key={g.principal.id} className="flex justify-between rounded-2xl border border-borda bg-superficie px-4 py-3 text-sm">
+                <span className="font-bold">{g.nome}</span>
+                <span className="text-suave capitalize">{nivel(g.principal.id)}</span>
               </div>
             ),
           )}
@@ -66,6 +73,7 @@ async function Conteudo({ params }: { params: PageProps<"/pessoas/[id]">["params
       <section className="mt-6">
         <h2 className="mb-3 text-[15px] font-bold">Contato</h2>
         <FormPessoa
+          key={pessoa.id}
           inicial={{
             id: pessoa.id,
             nome: pessoa.nome,

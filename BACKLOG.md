@@ -31,7 +31,8 @@ Legenda: ✅ feito · 🔨 em andamento · ⏳ a fazer · 🙋 depende de você 
 - ✅ Primeiro administrador pelas variáveis `ADMIN_USUARIO`/`ADMIN_SENHA` (só enquanto não houver administrador)
 - ✅ Administrador cria coordenadores com usuário e senha; cada um troca a própria senha em Configurações
 - 🙋 Cadastrar as pessoas reais e as preferências
-- 🙋 Responder: a Oferta pode ser combinada com outra função? (hoje: não)
+- ✅ Ceia e Oferta sempre com a mesma pessoa (geração, falta, troca, edição e preferência numa linha só)
+- ✅ Cadastro de pessoa já com as preferências; ao salvar volta para a lista e o formulário novo vem vazio
 - 🙋 Definir os coordenadores e a permissão de cada um
 - ✅ "Trocar pessoa" no celular como gaveta que sobe de baixo (como no Figma)
 - ✅ `docs/ARQUITETURA.md` com as telas, o desenvolvimento local e a publicação

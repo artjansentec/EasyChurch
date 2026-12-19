@@ -48,10 +48,20 @@ export async function buscarPessoaAction(input: { id: number }) {
   });
 }
 
-export async function criarPessoaAction(input: z.input<typeof zPessoa>) {
+const zNivel = z.enum(["gosta", "pode", "nunca"]);
+
+export async function criarPessoaAction(
+  input: z.input<typeof zPessoa> & { preferencias?: { funcaoId: number; nivel: "gosta" | "pode" | "nunca" }[] },
+) {
   return executar(async () => {
     await exigirPermissao("escala");
-    const id = await repo.criarPessoa(limpar(zPessoa.parse(input)));
+    const { preferencias, ...dados } = zPessoa
+      .extend({ preferencias: z.array(z.object({ funcaoId: zId, nivel: zNivel })).max(50).optional() })
+      .parse(input);
+    const id = await repo.criarPessoa(limpar(dados));
+    for (const p of preferencias ?? []) {
+      if (p.nivel !== "nunca") await repo.definirPreferencia(id, p.funcaoId, p.nivel);
+    }
     refresh();
     return { id };
   });
@@ -66,17 +76,18 @@ export async function atualizarPessoaAction(input: { id: number } & z.input<type
   });
 }
 
+/** Mais de uma função quando elas andam juntas (Ceia e Oferta). */
 export async function definirPreferenciaAction(input: {
   pessoaId: number;
-  funcaoId: number;
+  funcaoIds: number[];
   nivel: "gosta" | "pode" | "nunca";
 }) {
   return executar(async () => {
     await exigirPermissao("escala");
-    const { pessoaId, funcaoId, nivel } = z
-      .object({ pessoaId: zId, funcaoId: zId, nivel: z.enum(["gosta", "pode", "nunca"]) })
+    const { pessoaId, funcaoIds, nivel } = z
+      .object({ pessoaId: zId, funcaoIds: z.array(zId).min(1).max(5), nivel: zNivel })
       .parse(input);
-    await repo.definirPreferencia(pessoaId, funcaoId, nivel);
+    for (const funcaoId of funcaoIds) await repo.definirPreferencia(pessoaId, funcaoId, nivel);
     refresh();
   });
 }

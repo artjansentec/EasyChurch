@@ -21,6 +21,10 @@ Regras escritas de forma simples. Quando algo mudar, muda aqui primeiro e depois
 - Nomes usados no dia a dia: **apresentação** = Abertura, **louvor** = Cânticos, **bandeja** = Ajudantes.
 - Quem dá a **Escola Dominical** normalmente faz só isso.
 - Quem traz a **Mensagem** não pega outra função. A única exceção, rara, é juntar com a Escola Dominical.
+- **Ceia e Oferta andam juntas:** quem faz a Ceia faz a Oferta no mesmo domingo.
+  - Na escala e nas combinações, as duas contam como **uma função só** (ex.: Leitura + Ceia e Oferta é a combinação comum).
+  - A preferência é uma só ("Ceia e Oferta"). Falta, troca, edição e trava valem para as duas ao mesmo tempo.
+  - Na carga equilibrada, um domingo de Ceia e Oferta conta uma vez.
 
 ## 2. Pessoas e preferências
 
@@ -137,7 +141,7 @@ O coordenador **encaminha** a resposta para a Comunidade.
 
 ## Pendências
 
-- [ ] A Oferta pode ser combinada com outra função no mesmo dia? (por enquanto: não)
+- [x] A Oferta pode ser combinada com outra função no mesmo dia? Sim: sempre com a Ceia, pela mesma pessoa (19/12/2026).
 - [ ] Lista de pessoas e preferências iniciais.
 - [ ] Quem são os coordenadores autorizados e quais permissões cada um tem? (cada um entra com usuário e senha criados pelo administrador)
 - [ ] Número do bot: fixo ou chip?

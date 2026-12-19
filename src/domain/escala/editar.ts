@@ -17,14 +17,18 @@ export function avaliarEdicao(args: {
   const { data, funcaoId, vaga } = escalacao;
   const alertas: Alerta[] = [];
 
-  if (regras.nivel(novaPessoaId, funcaoId) === "nunca") {
+  if (regras.nivel(novaPessoaId, regras.principal(funcaoId)) === "nunca") {
     alertas.push({ data, funcaoId, vaga, tipo: "preferencia_nunca" });
   }
   if (!regras.disponivel(novaPessoaId, data)) {
     alertas.push({ data, funcaoId, vaga, tipo: "indisponivel" });
   }
   const outras = doDia
-    .filter((e) => e.pessoaId === novaPessoaId && !(e.funcaoId === funcaoId && e.vaga === vaga))
+    .filter(
+      (e) =>
+        e.pessoaId === novaPessoaId &&
+        !(regras.principal(e.funcaoId) === regras.principal(funcaoId) && e.vaga === vaga),
+    )
     .map((e) => e.funcaoId);
   if (outras.length > 0 && regras.frequenciaParaAcumular(outras, funcaoId) === null) {
     alertas.push({ data, funcaoId, vaga, tipo: "conflito_no_dia" });

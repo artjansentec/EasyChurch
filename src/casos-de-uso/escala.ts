@@ -13,7 +13,8 @@ import { Regras, criarSorteio } from "@/domain/escala/candidatos";
 import { HistoricoCarga } from "@/domain/escala/carga";
 import { avaliarEdicao } from "@/domain/escala/editar";
 import { escolherBackup, gerarEscala } from "@/domain/escala/gerar";
-import { opcoesDeTroca, substituir } from "@/domain/escala/substituir";
+import { grupoDa } from "@/domain/escala/juntas";
+import { naPrincipal, opcoesDeTroca, seguidorasDe, substituir } from "@/domain/escala/substituir";
 import { textoAvisoSubstituto, textoEscala, textoEscalaDoMes } from "@/domain/mensagem/escala";
 import { OPCOES_PADRAO, type Alerta, type DataISO } from "@/domain/tipos";
 
@@ -127,7 +128,8 @@ export async function registrarFalta(escalacaoId: number, coordenadorId: number,
   const r = substituir({ escalacao, doDia, contexto, historico, escolhidoId, opcoes: { semente: Date.now() } });
   await repo.salvarSubstituicao({ ...r, coordenadorId });
 
-  const funcao = contexto.funcoes.find((f) => f.id === escalacao.funcaoId)!;
+  const funcao = contexto.funcoes.find((f) => f.id === r.atualizada.funcaoId)!;
+  const nomeFuncao = grupoDa(contexto.funcoes, funcao.id)?.nome ?? funcao.nome;
   const entrou = contexto.pessoas.find((p) => p.id === r.entrou);
   return {
     entrou: entrou ? { id: entrou.id, nome: entrou.apelido || entrou.nome } : null,
@@ -135,11 +137,11 @@ export async function registrarFalta(escalacaoId: number, coordenadorId: number,
     aviso: entrou
       ? textoAvisoSubstituto({
           nome: entrou.apelido || entrou.nome,
-          funcao: funcao.nome,
+          funcao: nomeFuncao,
           data: escalacao.data,
           eraBackupPrevisto: r.eraBackupPrevisto,
           linkAgenda: linkGoogleAgenda(
-            eventoDaEscala({ ...escalacao, slug: funcao.slug, funcao: funcao.nome, emoji: funcao.emoji }),
+            eventoDaEscala({ ...r.atualizada, slug: funcao.slug, funcao: nomeFuncao, emoji: funcao.emoji }),
           ),
         })
       : null,
@@ -164,6 +166,8 @@ export async function dadosDaTroca(escalacaoId: number) {
   return {
     escalacao,
     funcao: contexto.funcoes.find((f) => f.id === escalacao.funcaoId)!,
+    /** "Ceia e Oferta" quando a função anda junto com outra. */
+    nomeFuncao: grupoDa(contexto.funcoes, escalacao.funcaoId)?.nome ?? null,
     titular: nome(escalacao.pessoaId),
     passou: escalacao.data < hojeBrasilia(),
     janelaSemanas: OPCOES_PADRAO.janelaSemanas,
@@ -212,39 +216,55 @@ export async function editarVaga(escalacaoId: number, pessoaId: number | null) {
     repo.listarEscalacoes(escalacao.data, escalacao.data),
     carregarHistorico(escalacao.data),
   ]);
+  const regras = new Regras(contexto, OPCOES_PADRAO);
+  // Ceia e Oferta mudam juntas: a edição vale para o grupo inteiro.
+  const principal = naPrincipal(regras, escalacao, doDia);
+  const grupo = [principal, ...seguidorasDe(regras, principal, doDia)];
   const alertas =
     pessoaId === null ? [] : avaliarEdicao({ escalacao, novaPessoaId: pessoaId, doDia, contexto });
 
-  let backup = escalacao.backupPessoaId;
+  let backup = principal.backupPessoaId;
   if (pessoaId === null) backup = null;
   else if (backup === pessoaId || backup === null) {
     const funcoesNoDia = new Map<number, number[]>();
     for (const e of doDia) {
-      if (e.id === escalacao.id || e.pessoaId === null) continue;
+      if (grupo.some((g) => g.id === e.id) || e.pessoaId === null) continue;
       funcoesNoDia.set(e.pessoaId, [...(funcoesNoDia.get(e.pessoaId) ?? []), e.funcaoId]);
     }
-    funcoesNoDia.set(pessoaId, [...(funcoesNoDia.get(pessoaId) ?? []), escalacao.funcaoId]);
-    backup = escolherBackup(new Regras(contexto, OPCOES_PADRAO), {
+    funcoesNoDia.set(pessoaId, [...(funcoesNoDia.get(pessoaId) ?? []), principal.funcaoId]);
+    backup = escolherBackup(regras, {
       data: escalacao.data,
-      funcaoId: escalacao.funcaoId,
+      funcaoId: principal.funcaoId,
       titular: pessoaId,
       funcoesNoDia,
-      historico: new HistoricoCarga(historico),
+      historico: new HistoricoCarga(historico, new Set(regras.seguidoras.keys())),
       sorteio: criarSorteio(Date.now()),
     });
   }
 
-  await repo.atualizarEscalacao(escalacaoId, {
-    pessoaId,
-    backupPessoaId: backup,
-    origem: "manual",
-    travada: true,
-  });
+  for (const e of grupo) {
+    await repo.atualizarEscalacao(e.id!, {
+      pessoaId,
+      backupPessoaId: backup,
+      origem: "manual",
+      travada: true,
+    });
+  }
   return { alertas };
 }
 
 export async function travarVaga(escalacaoId: number, travada: boolean) {
-  await repo.atualizarEscalacao(escalacaoId, { travada });
+  const escalacao = await repo.buscarEscalacao(escalacaoId);
+  if (!escalacao) throw new ErroDeRegra("Vaga não encontrada.");
+  const [contexto, doDia] = await Promise.all([
+    carregarContexto(),
+    repo.listarEscalacoes(escalacao.data, escalacao.data),
+  ]);
+  const regras = new Regras(contexto, OPCOES_PADRAO);
+  const principal = naPrincipal(regras, escalacao, doDia);
+  for (const e of [principal, ...seguidorasDe(regras, principal, doDia)]) {
+    await repo.atualizarEscalacao(e.id!, { travada });
+  }
 }
 
 export async function definirCulto(data: DataISO, temCulto: boolean, observacao?: string | null) {

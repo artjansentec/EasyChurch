@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { FormPessoa } from "@/components/pessoas/form-pessoa";
+import { Carregando } from "@/components/ui";
+import { listarFuncoes } from "@/db/repos/contexto";
+import { agruparFuncoes } from "@/domain/escala/juntas";
 
-// Cadastro rápido: depois de salvar, abre a tela da pessoa para marcar as preferências.
+// Cadastro completo (contato + preferências). Depois de salvar, volta para a lista de pessoas.
 export default function NovaPessoa() {
   return (
     <div className="mx-auto max-w-2xl">
@@ -9,8 +13,15 @@ export default function NovaPessoa() {
         ‹ Pessoas
       </Link>
       <h1 className="mt-2 font-titulo text-[28px] font-bold">Nova pessoa</h1>
-      <p className="mb-6 text-sm text-suave">Depois de cadastrar, marque as preferências por função.</p>
-      <FormPessoa inicial={{ nome: "", apelido: "", telefone: "", email: "", ativo: true }} />
+      <p className="mb-6 text-sm text-suave">Preencha o contato e marque as preferências por função.</p>
+      <Suspense fallback={<Carregando />}>
+        <Formulario />
+      </Suspense>
     </div>
   );
+}
+
+async function Formulario() {
+  const grupos = agruparFuncoes(await listarFuncoes()).map((g) => ({ ids: g.ids, nome: g.nome }));
+  return <FormPessoa grupos={grupos} inicial={{ nome: "", apelido: "", telefone: "", email: "", ativo: true }} />;
 }

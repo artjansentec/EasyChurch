@@ -50,6 +50,17 @@ async function main() {
   await d.delete(s.combinacoes);
   await d.insert(s.combinacoes).values(linhas);
 
+  // Ceia e Oferta andam juntas (REGRAS.md, seção 1): a preferência da Oferta é sempre a da Ceia.
+  const [ceia, oferta] = [ids.get("ceia")!, ids.get("oferta")!];
+  await d.execute(sql`
+    delete from preferencias p
+    where p.funcao_id = ${oferta}
+      and not exists (select 1 from preferencias c where c.funcao_id = ${ceia} and c.pessoa_id = p.pessoa_id)`);
+  await d.execute(sql`
+    insert into preferencias (pessoa_id, funcao_id, nivel)
+    select pessoa_id, ${oferta}, nivel from preferencias where funcao_id = ${ceia}
+    on conflict (pessoa_id, funcao_id) do update set nivel = excluded.nivel`);
+
   console.log(`✅ ${FUNCOES.length} funções e ${linhas.length} combinações gravadas.`);
 }
 

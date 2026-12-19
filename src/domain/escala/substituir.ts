@@ -18,8 +18,10 @@ export interface EntradaSubstituicao {
 }
 
 export interface ResultadoSubstituicao {
-  /** A vaga com o novo titular e o novo backup. */
+  /** A vaga com o novo titular e o novo backup (na função principal do grupo, se houver). */
   atualizada: Escalacao;
+  /** Vagas das funções que andam junto com ela (Oferta da Ceia), com a mesma pessoa. */
+  juntas: Escalacao[];
   /** Outras vagas do dia em que quem faltou era o backup (backup recalculado). */
   outras: Escalacao[];
   saiu: number;
@@ -31,18 +33,20 @@ export interface ResultadoSubstituicao {
 
 /** Seção 4 do REGRAS.md. Não recebe nem devolve o motivo da falta, por construção. */
 export function substituir(entrada: EntradaSubstituicao): ResultadoSubstituicao {
-  const { escalacao, doDia, contexto } = entrada;
+  const { doDia, contexto } = entrada;
+  const opcoes = { ...OPCOES_PADRAO, ...entrada.opcoes };
+  const regras = new Regras(contexto, opcoes);
+  const escalacao = naPrincipal(regras, entrada.escalacao, doDia);
   const saiu = escalacao.pessoaId;
   if (saiu === null) throw new Error("Vaga sem titular: não há falta para registrar.");
 
-  const opcoes = { ...OPCOES_PADRAO, ...entrada.opcoes };
-  const regras = new Regras(contexto, opcoes);
-  const historico = new HistoricoCarga(entrada.historico);
+  const historico = new HistoricoCarga(entrada.historico, new Set(regras.seguidoras.keys()));
   const sorteio = criarSorteio(opcoes.semente);
   const { data, funcaoId, vaga } = escalacao;
   const alertas: Alerta[] = [];
 
-  const mesmaVaga = (e: Escalacao) => e.funcaoId === funcaoId && e.vaga === vaga;
+  const mesmaVaga = (e: Escalacao) =>
+    regras.principal(e.funcaoId) === regras.principal(funcaoId) && e.vaga === vaga;
   const funcoesNoDia = new Map<number, number[]>();
   for (const e of doDia) {
     if (mesmaVaga(e) || e.pessoaId === null) continue;
@@ -85,7 +89,8 @@ export function substituir(entrada: EntradaSubstituicao): ResultadoSubstituicao 
 
   const outras: Escalacao[] = [];
   for (const e of doDia) {
-    if (mesmaVaga(e) || e.backupPessoaId !== saiu || e.pessoaId === null) continue;
+    if (mesmaVaga(e) || regras.seguidoras.has(e.funcaoId)) continue;
+    if (e.backupPessoaId !== saiu || e.pessoaId === null) continue;
     const b = escolherBackup(regras, {
       data,
       funcaoId: e.funcaoId,
@@ -96,17 +101,14 @@ export function substituir(entrada: EntradaSubstituicao): ResultadoSubstituicao 
       excluir: [saiu],
     });
     outras.push({ ...e, backupPessoaId: b });
+    outras.push(...seguidorasDe(regras, e, doDia).map((x) => ({ ...x, backupPessoaId: b })));
     if (b === null) alertas.push({ data, funcaoId: e.funcaoId, vaga: e.vaga, tipo: "sem_backup" });
   }
 
+  const novo = { pessoaId: entrou, backupPessoaId: novoBackup, origem: "substituicao" as const, travada: true };
   return {
-    atualizada: {
-      ...escalacao,
-      pessoaId: entrou,
-      backupPessoaId: novoBackup,
-      origem: "substituicao",
-      travada: true,
-    },
+    atualizada: { ...escalacao, ...novo },
+    juntas: seguidorasDe(regras, escalacao, doDia).map((x) => ({ ...x, ...novo })),
     outras,
     saiu,
     entrou,
@@ -129,13 +131,16 @@ export function opcoesDeTroca(entrada: Omit<EntradaSubstituicao, "escolhidoId">)
   previsto: OpcaoDeTroca | null;
   outras: OpcaoDeTroca[];
 } {
-  const { escalacao, doDia, contexto } = entrada;
+  const { doDia, contexto } = entrada;
   const opcoes = { ...OPCOES_PADRAO, ...entrada.opcoes };
   const regras = new Regras(contexto, opcoes);
-  const historico = new HistoricoCarga(entrada.historico);
+  const escalacao = naPrincipal(regras, entrada.escalacao, doDia);
+  const historico = new HistoricoCarga(entrada.historico, new Set(regras.seguidoras.keys()));
   const funcoesNoDia = new Map<number, number[]>();
   for (const e of doDia) {
-    if ((e.funcaoId === escalacao.funcaoId && e.vaga === escalacao.vaga) || e.pessoaId === null) continue;
+    const mesma =
+      regras.principal(e.funcaoId) === regras.principal(escalacao.funcaoId) && e.vaga === escalacao.vaga;
+    if (mesma || e.pessoaId === null) continue;
     funcoesNoDia.set(e.pessoaId, [...(funcoesNoDia.get(e.pessoaId) ?? []), e.funcaoId]);
   }
   const excluir = new Set(escalacao.pessoaId !== null ? [escalacao.pessoaId] : []);
@@ -155,4 +160,21 @@ export function opcoesDeTroca(entrada: Omit<EntradaSubstituicao, "escolhidoId">)
   }));
   const previsto = todas.find((o) => o.pessoaId === escalacao.backupPessoaId) ?? null;
   return { previsto, outras: todas.filter((o) => o !== previsto) };
+}
+
+/** Falta na Oferta é falta na Ceia: a troca é sempre feita pela função principal. */
+export function naPrincipal(regras: Regras, escalacao: Escalacao, doDia: Escalacao[]): Escalacao {
+  const principal = regras.principal(escalacao.funcaoId);
+  if (principal === escalacao.funcaoId) return escalacao;
+  return doDia.find((e) => e.funcaoId === principal && e.vaga === escalacao.vaga) ?? escalacao;
+}
+
+/** Vagas do mesmo dia que seguem esta (a Oferta da Ceia). */
+export function seguidorasDe(regras: Regras, escalacao: Escalacao, doDia: Escalacao[]): Escalacao[] {
+  return doDia.filter(
+    (e) =>
+      e.funcaoId !== escalacao.funcaoId &&
+      regras.seguidoras.get(e.funcaoId) === escalacao.funcaoId &&
+      e.vaga === escalacao.vaga,
+  );
 }

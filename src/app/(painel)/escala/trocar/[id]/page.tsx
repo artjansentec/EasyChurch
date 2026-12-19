@@ -21,7 +21,8 @@ async function Conteudo({ params }: { params: PageProps<"/escala/trocar/[id]">["
   const id = Number((await params).id);
   const dados = Number.isInteger(id) && id > 0 ? await dadosDaTroca(id) : null;
   if (!dados) notFound();
-  const { escalacao, funcao, titular } = dados;
+  const { escalacao, titular } = dados;
+  const nomeFuncao = dados.nomeFuncao ?? dados.funcao.nome;
   const voltar = `/escala?mes=${escalacao.data.slice(0, 7)}&data=${escalacao.data}`;
 
   return (
@@ -34,7 +35,7 @@ async function Conteudo({ params }: { params: PageProps<"/escala/trocar/[id]">["
       <div className="fixed inset-x-0 bottom-0 z-40 max-h-[88dvh] overflow-y-auto rounded-t-3xl border-t border-borda bg-superficie p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl lg:static lg:mt-4 lg:max-h-none lg:rounded-3xl lg:border lg:p-7 lg:shadow-sm">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-borda lg:hidden" />
         <h1 className="text-xl font-bold">
-          {titular ? "Trocar" : "Escalar"} {funcao.nome} · {formatarBR(escalacao.data).slice(0, 5)}
+          {titular ? "Trocar" : "Escalar"} {nomeFuncao} · {formatarBR(escalacao.data).slice(0, 5)}
         </h1>
         <p className="mt-1 text-sm text-suave">
           {titular ? `${titular} avisou que não pode.` : "Esta vaga ainda está sem ninguém."}
@@ -47,7 +48,7 @@ async function Conteudo({ params }: { params: PageProps<"/escala/trocar/[id]">["
           <FormTroca
             escalacaoId={escalacao.id!}
             temTitular={titular !== null}
-            funcao={funcao.nome}
+            funcao={nomeFuncao}
             semanas={dados.janelaSemanas}
             previsto={dados.previsto}
             outras={dados.outras}

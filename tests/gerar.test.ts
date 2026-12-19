@@ -7,7 +7,7 @@ import { contexto, F, igrejaCompleta } from "./fixtures";
 const DOMINGO = "2027-01-03";
 
 describe("gerarEscala", () => {
-  it("preenche todas as vagas, uma função por pessoa, respeitando o 'nunca'", () => {
+  it("preenche todas as vagas, uma função por pessoa (Ceia e Oferta juntas), respeitando o 'nunca'", () => {
     const ctx = igrejaCompleta();
     const { escalacoes, alertas } = gerarEscala({ datas: [DOMINGO], contexto: ctx, existentes: [], historico: [] });
 
@@ -16,7 +16,11 @@ describe("gerarEscala", () => {
     expect(alertas.filter((a) => a.tipo === "combinacao_usada")).toHaveLength(0);
 
     const titulares = escalacoes.map((e) => e.pessoaId);
-    expect(new Set(titulares).size).toBe(9);
+    expect(new Set(titulares).size).toBe(8); // quem faz a Ceia faz a Oferta
+    const ceia = escalacoes.find((e) => e.funcaoId === F.ceia)!;
+    const oferta = escalacoes.find((e) => e.funcaoId === F.oferta)!;
+    expect(oferta.pessoaId).toBe(ceia.pessoaId);
+    expect(oferta.backupPessoaId).toBe(ceia.backupPessoaId);
     for (const e of escalacoes) {
       const pref = ctx.preferencias.find((p) => p.pessoaId === e.pessoaId && p.funcaoId === e.funcaoId);
       expect(pref, `pessoa ${e.pessoaId} sem preferência na função ${e.funcaoId}`).toBeDefined();
@@ -62,7 +66,7 @@ describe("gerarEscala", () => {
   it("não junta Mensagem com outra função fora das combinações", () => {
     const ctx = contexto({ Jairo: { mensagem: "gosta", ceia: "gosta" } });
     const { escalacoes, alertas } = gerarEscala({ datas: [DOMINGO], contexto: ctx, existentes: [], historico: [] });
-    const comJairo = escalacoes.filter((e) => e.pessoaId === ctx.id("Jairo"));
+    const comJairo = escalacoes.filter((e) => e.pessoaId === ctx.id("Jairo") && e.funcaoId !== F.oferta);
     expect(comJairo).toHaveLength(1);
     expect(alertas.filter((a) => a.tipo === "vaga_vazia").length).toBeGreaterThan(0);
   });
