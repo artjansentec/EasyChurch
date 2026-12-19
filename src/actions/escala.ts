@@ -18,6 +18,20 @@ export async function gerarEscalaAction(input: { inicio: string; fim: string }) 
   });
 }
 
+/** Refaz um domingo só. Sem `refazerTravadas`, trocas e edições à mão ficam. */
+export async function refazerDomingoAction(input: { data: string; refazerTravadas?: boolean }) {
+  return executar(async () => {
+    await exigirPermissao("escala");
+    const { data, refazerTravadas } = z
+      .object({ data: zData, refazerTravadas: z.boolean().optional() })
+      .parse(input);
+    const r = await escala.gerarPeriodo(data, data, Date.now(), refazerTravadas ?? false);
+    if (r.datas.length === 0) throw new escala.ErroDeRegra("Esse domingo já passou ou não tem culto.");
+    refresh();
+    return r;
+  });
+}
+
 export async function escalaDoDomingoAction(input: { data?: string } = {}) {
   return executar(async () => {
     await exigirPermissao("consulta");
@@ -53,6 +67,21 @@ export async function editarVagaAction(input: { escalacaoId: number; pessoaId: n
       .object({ escalacaoId: zId, pessoaId: zId.nullable() })
       .parse(input);
     const r = await escala.editarVaga(escalacaoId, pessoaId);
+    refresh();
+    return r;
+  });
+}
+
+export async function escalarVisitanteAction(input: { escalacaoId: number; nome: string }) {
+  return executar(async () => {
+    await exigirPermissao("escala");
+    const { escalacaoId, nome } = z
+      .object({
+        escalacaoId: zId,
+        nome: z.string().trim().min(2, "Informe o nome do visitante").max(60, "Nome muito longo"),
+      })
+      .parse(input);
+    const r = await escala.escalarVisitante(escalacaoId, nome);
     refresh();
     return r;
   });

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, ilike, inArray, lte, or } from "drizzle-orm";
+import { and, asc, count, eq, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
 import type { DataISO, Nivel } from "@/domain/tipos";
 import { db, schema as s } from "../client";
 
@@ -10,11 +10,30 @@ export interface DadosPessoa {
   ativo?: boolean;
 }
 
+/** Pessoas da igreja (sem os visitantes). */
 export async function listarPessoas(busca?: string) {
   const filtro = busca
     ? or(ilike(s.pessoas.nome, `%${busca}%`), ilike(s.pessoas.apelido, `%${busca}%`))
     : undefined;
-  return db().select().from(s.pessoas).where(filtro).orderBy(asc(s.pessoas.nome));
+  return db()
+    .select()
+    .from(s.pessoas)
+    .where(and(eq(s.pessoas.visitante, false), filtro))
+    .orderBy(asc(s.pessoas.nome));
+}
+
+/** Visitante pelo nome: reaproveita se já veio antes, senão cria (inativo, fora da geração). */
+export async function obterVisitante(nome: string): Promise<number> {
+  const [existente] = await db()
+    .select({ id: s.pessoas.id })
+    .from(s.pessoas)
+    .where(and(eq(s.pessoas.visitante, true), sql`lower(${s.pessoas.nome}) = lower(${nome})`));
+  if (existente) return existente.id;
+  const [p] = await db()
+    .insert(s.pessoas)
+    .values({ nome, apelido: nome, ativo: false, visitante: true })
+    .returning({ id: s.pessoas.id });
+  return p.id;
 }
 
 export async function buscarPessoa(id: number) {

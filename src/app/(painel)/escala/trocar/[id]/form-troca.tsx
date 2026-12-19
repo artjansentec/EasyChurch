@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { editarVagaAction, registrarFaltaAction } from "@/actions/escala";
+import { editarVagaAction, escalarVisitanteAction, registrarFaltaAction } from "@/actions/escala";
 import { BotaoCopiar } from "@/components/escala/botoes";
 import { Botao, classeBotao, cx, Rotulo } from "@/components/ui";
 
@@ -26,6 +26,8 @@ export function FormTroca(props: {
   previsto: Opcao | null;
   outras: Opcao[];
   voltar: string;
+  /** Mensagem: dá para pôr alguém de fora, só com o nome. */
+  aceitaVisitante?: boolean;
 }) {
   const { previsto, outras, funcao, semanas } = props;
   const [escolhido, setEscolhido] = useState<number | null>(previsto?.pessoaId ?? outras[0]?.pessoaId ?? null);
@@ -33,8 +35,22 @@ export function FormTroca(props: {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [feito, setFeito] = useState(false);
+  const [visitante, setVisitante] = useState("");
+  const [nomeVisitante, setNomeVisitante] = useState<string | null>(null);
 
-  const nomeEscolhido = [previsto, ...outras].find((o) => o?.pessoaId === escolhido)?.nome;
+  const nomeEscolhido =
+    nomeVisitante ?? [previsto, ...outras].find((o) => o?.pessoaId === escolhido)?.nome;
+
+  function escalarVisitante(e: React.FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    iniciar(async () => {
+      const r = await escalarVisitanteAction({ escalacaoId: props.escalacaoId, nome: visitante });
+      if (!r.ok) return setErro(r.erro);
+      setNomeVisitante(visitante.trim());
+      setFeito(true);
+    });
+  }
 
   function confirmar() {
     if (escolhido === null) return;
@@ -55,7 +71,9 @@ export function FormTroca(props: {
   if (feito) {
     return (
       <div className="mt-6 flex flex-col gap-4">
-        <p className="rounded-xl bg-verde-claro p-3 text-sm font-bold text-verde">Troca feita: {nomeEscolhido} está escalado.</p>
+        <p className="rounded-xl bg-verde-claro p-3 text-sm font-bold text-verde">
+          Troca feita: {nomeEscolhido} {nomeVisitante ? "(visitante) " : ""}está escalado.
+        </p>
         {aviso && (
           <>
             <Rotulo>Aviso para {nomeEscolhido}</Rotulo>
@@ -101,6 +119,29 @@ export function FormTroca(props: {
       </Botao>
       {erro && <p className="text-sm text-vermelho">{erro}</p>}
       <p className="text-center text-xs text-suave">O aviso não informa o motivo da falta.</p>
+
+      {props.aceitaVisitante && (
+        <form onSubmit={escalarVisitante} className="mt-4 flex flex-col gap-2 border-t border-borda pt-4">
+          <label htmlFor="visitante" className="text-sm font-bold">
+            Ou um visitante
+          </label>
+          <p className="text-xs text-suave">Alguém de fora que vem trazer a {funcao}. Não precisa cadastrar.</p>
+          <div className="flex gap-2">
+            <input
+              id="visitante"
+              value={visitante}
+              onChange={(e) => setVisitante(e.target.value)}
+              placeholder="Nome do visitante"
+              maxLength={60}
+              autoComplete="off"
+              className="min-w-0 flex-1 rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado"
+            />
+            <Botao variante="secundario" disabled={pendente || visitante.trim().length < 2}>
+              Escalar
+            </Botao>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

@@ -41,12 +41,23 @@ export async function domingosComCulto(inicio: DataISO, fim: DataISO): Promise<D
 /**
  * Grava o resultado de uma geração numa transação:
  * apaga as vagas não travadas das datas e insere as novas; nas travadas só atualiza o backup.
+ * Com `apagarTravadas`, apaga também as travadas (refazer o domingo do zero).
  */
-export async function salvarGeracao(datas: DataISO[], escalacoes: Escalacao[]): Promise<void> {
+export async function salvarGeracao(
+  datas: DataISO[],
+  escalacoes: Escalacao[],
+  apagarTravadas = false,
+): Promise<void> {
   if (datas.length === 0) return;
   const d = db();
   const ops: BatchItem<"pg">[] = [
-    d.delete(s.escalacoes).where(and(inArray(s.escalacoes.data, datas), eq(s.escalacoes.travada, false))),
+    d
+      .delete(s.escalacoes)
+      .where(
+        apagarTravadas
+          ? inArray(s.escalacoes.data, datas)
+          : and(inArray(s.escalacoes.data, datas), eq(s.escalacoes.travada, false)),
+      ),
   ];
   for (const e of escalacoes.filter((x) => x.travada && x.id !== undefined)) {
     ops.push(

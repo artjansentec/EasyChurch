@@ -24,7 +24,13 @@ export async function carregarContexto(): Promise<Contexto> {
   const [funcoes, pessoas, preferencias, combinacoes, indisponibilidades] = await Promise.all([
     listarFuncoes(),
     db()
-      .select({ id: s.pessoas.id, nome: s.pessoas.nome, apelido: s.pessoas.apelido, ativo: s.pessoas.ativo })
+      .select({
+        id: s.pessoas.id,
+        nome: s.pessoas.nome,
+        apelido: s.pessoas.apelido,
+        ativo: s.pessoas.ativo,
+        visitante: s.pessoas.visitante,
+      })
       .from(s.pessoas),
     db()
       .select({

@@ -23,6 +23,8 @@ export interface Pessoa {
   /** Nome que aparece na mensagem da escala ("Tiago G"). */
   apelido: string;
   ativo: boolean;
+  /** Visitante: fica inativo e só entra na escala à mão (ex.: Mensagem). */
+  visitante?: boolean;
 }
 
 export interface Preferencia {

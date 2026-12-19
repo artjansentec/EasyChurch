@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { escalaDoDomingo, resumoDoMes, type StatusDomingo } from "@/casos-de-uso/escala";
-import { BotaoCopiar, BotaoGerar } from "@/components/escala/botoes";
+import { BotaoCopiar, BotaoGerar, BotaoRefazerDomingo } from "@/components/escala/botoes";
 import { AcoesCelular, Cabecalho, Carregando, Cartao, cx, Rotulo, Selo, Vazio } from "@/components/ui";
 import {
   diaPorExtenso,
@@ -153,6 +153,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
                           <span key={v.id}>
                             {i > 0 && " e "}
                             {v.pessoa ?? <span className="text-vermelho">a definir</span>}
+                            {v.visitante && <span className="ml-1 text-xs font-normal text-suave">(visitante)</span>}
                           </span>
                         ))
                       )}
@@ -180,6 +181,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
                 </li>
               ))}
             </ul>
+          )}
+          {podeEditar && escala.temCulto && data >= hoje && (
+            <BotaoRefazerDomingo key={data} data={data} gerada={escala.gerada} />
           )}
         </Cartao>
 

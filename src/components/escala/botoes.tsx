@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { gerarEscalaAction } from "@/actions/escala";
-import { Botao } from "../ui";
+import { gerarEscalaAction, refazerDomingoAction } from "@/actions/escala";
+import { Botao, cx } from "../ui";
 
 /** Copia o texto pronto para o WhatsApp. */
 export function BotaoCopiar({
@@ -70,6 +70,74 @@ export function BotaoGerar({
       {msg && (
         <p role="status" className="fixed top-4 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-noite px-4 py-2 text-sm text-white shadow-lg">
           {msg}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Refaz a escala de um domingo. Pergunta antes; trocas feitas à mão ficam, se não marcar a opção. */
+export function BotaoRefazerDomingo({ data, gerada }: { data: string; gerada: boolean }) {
+  const [aberto, setAberto] = useState(false);
+  const [tudo, setTudo] = useState(false);
+  const [pendente, iniciar] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  const refazer = () =>
+    iniciar(async () => {
+      const r = await refazerDomingoAction({ data, refazerTravadas: tudo });
+      if (!r.ok) return setMsg({ ok: false, texto: r.erro });
+      const vazias = r.dados.alertas.filter((a) => a.tipo === "vaga_vazia").length;
+      setMsg({
+        ok: true,
+        texto: (gerada ? "Domingo refeito" : "Domingo gerado") + (vazias ? ` · ${vazias} vaga(s) sem ninguém` : ""),
+      });
+      setAberto(false);
+      setTudo(false);
+      setTimeout(() => setMsg(null), 5000);
+    });
+
+  return (
+    <div className="mt-4 border-t border-borda pt-4">
+      {!aberto ? (
+        <button
+          type="button"
+          onClick={() => (gerada ? setAberto(true) : refazer())}
+          disabled={pendente}
+          className="text-sm font-bold text-dourado-texto hover:underline disabled:opacity-60"
+        >
+          {pendente ? "Gerando…" : gerada ? "↻ Refazer este domingo" : "Gerar este domingo"}
+        </button>
+      ) : (
+        <div className="flex flex-col gap-3 rounded-2xl bg-fundo p-4">
+          <p className="text-sm">
+            Refazer a escala deste domingo? As pessoas são escolhidas de novo pela regra.
+          </p>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={tudo}
+              onChange={(e) => setTudo(e.target.checked)}
+              className="mt-0.5 accent-[var(--dourado)]"
+            />
+            <span>
+              Refazer também as trocas e edições feitas à mão
+              <span className="block text-xs text-suave">Sem marcar, elas continuam como estão.</span>
+            </span>
+          </label>
+          <div className="flex gap-2">
+            <Botao className="flex-1 sm:flex-none" disabled={pendente} onClick={refazer}>
+              {pendente ? "Refazendo…" : "Refazer"}
+            </Botao>
+            <Botao variante="secundario" className="flex-1 sm:flex-none" disabled={pendente} onClick={() => setAberto(false)}>
+              Cancelar
+            </Botao>
+          </div>
+        </div>
+      )}
+      {msg && (
+        <p role="status" className={cx("mt-2 text-sm", msg.ok ? "text-verde" : "text-vermelho")}>
+          {msg.texto}
         </p>
       )}
     </div>

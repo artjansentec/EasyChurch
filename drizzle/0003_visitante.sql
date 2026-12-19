@@ -1,0 +1,1 @@
+ALTER TABLE "pessoas" ADD COLUMN "visitante" boolean DEFAULT false NOT NULL;

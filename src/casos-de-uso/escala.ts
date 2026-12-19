@@ -2,6 +2,7 @@ import "server-only";
 import { eventoDaEscala, linkGoogleAgenda } from "@/domain/agenda/ics";
 import { carregarContexto, carregarHistorico, listarFuncoes } from "@/db/repos/contexto";
 import * as repo from "@/db/repos/escala";
+import { obterVisitante } from "@/db/repos/pessoas";
 import {
   domingosEntre,
   hojeBrasilia,
@@ -23,8 +24,16 @@ import { OPCOES_PADRAO, type Alerta, type DataISO } from "@/domain/tipos";
 
 export class ErroDeRegra extends Error {}
 
-/** Gera (ou refaz) a escala entre as datas. Nunca mexe no passado nem em vagas travadas. */
-export async function gerarPeriodo(inicio: DataISO, fim: DataISO, semente = Date.now()) {
+/**
+ * Gera (ou refaz) a escala entre as datas. Nunca mexe no passado.
+ * Vagas travadas (trocas e edições à mão) ficam, a não ser com `refazerTravadas`.
+ */
+export async function gerarPeriodo(
+  inicio: DataISO,
+  fim: DataISO,
+  semente = Date.now(),
+  refazerTravadas = false,
+) {
   const hoje = hojeBrasilia();
   const de = inicio < hoje ? hoje : inicio;
   if (de > fim) return { datas: [], alertas: [] as Alerta[] };
@@ -41,11 +50,11 @@ export async function gerarPeriodo(inicio: DataISO, fim: DataISO, semente = Date
   const { escalacoes, alertas } = gerarEscala({
     datas,
     contexto,
-    existentes,
+    existentes: refazerTravadas ? [] : existentes,
     historico,
     opcoes: { semente },
   });
-  await repo.salvarGeracao(datas, escalacoes);
+  await repo.salvarGeracao(datas, escalacoes, refazerTravadas);
   return { datas, alertas };
 }
 
@@ -71,6 +80,7 @@ export async function escalaDoDomingo(data: DataISO = proximoDomingo(hojeBrasili
         vaga: e.vaga,
         pessoa: nome(e.pessoaId),
         backup: nome(e.backupPessoaId),
+        visitante: contexto.pessoas.some((p) => p.id === e.pessoaId && p.visitante),
         travada: e.travada,
         origem: e.origem,
       })),
@@ -251,6 +261,28 @@ export async function editarVaga(escalacaoId: number, pessoaId: number | null) {
     });
   }
   return { alertas };
+}
+
+/** Funções que aceitam visitante (quem vem de fora trazer a Mensagem). */
+export const FUNCOES_COM_VISITANTE = ["mensagem"];
+
+/** Põe um visitante na vaga (só Mensagem). A vaga trava; o backup continua o mesmo. */
+export async function escalarVisitante(escalacaoId: number, nome: string) {
+  const escalacao = await repo.buscarEscalacao(escalacaoId);
+  if (!escalacao) throw new ErroDeRegra("Vaga não encontrada.");
+  if (escalacao.data < hojeBrasilia()) throw new ErroDeRegra("Não dá para mudar um domingo que já passou.");
+  const funcao = (await listarFuncoes()).find((f) => f.id === escalacao.funcaoId);
+  if (!funcao || !FUNCOES_COM_VISITANTE.includes(funcao.slug)) {
+    throw new ErroDeRegra("Visitante só pode ser escalado na Mensagem.");
+  }
+  const pessoaId = await obterVisitante(nome);
+  await repo.atualizarEscalacao(escalacaoId, {
+    pessoaId,
+    backupPessoaId: escalacao.backupPessoaId === pessoaId ? null : escalacao.backupPessoaId,
+    origem: "manual",
+    travada: true,
+  });
+  return { pessoaId };
 }
 
 export async function travarVaga(escalacaoId: number, travada: boolean) {
