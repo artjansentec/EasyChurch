@@ -14,12 +14,39 @@ export const SUGESTOES_FUNDO: Record<string, string> = {
   Páscoa: "empty tomb at dawn, easter morning light, garden",
 };
 
+/**
+ * Palavras que levam a IA a desenhar pessoas ou corpos. O fundo é só paisagem, luz ou objetos:
+ * a descrição livre com essas palavras é recusada antes de ir para a IA.
+ */
+const PROIBIDAS = [
+  "mulher", "mulheres", "homem", "homens", "menina", "menino", "moça", "moca", "garota", "garoto", "rapaz",
+  "criança", "crianca", "pessoa", "pessoas", "gente", "rosto", "corpo", "pele", "nu", "nua", "nus", "nuas",
+  "pelad", "sensual", "sexy", "sex", "biquini", "biquíni", "lingerie", "modelo", "beijo", "casal", "noiva",
+  "woman", "women", "girl", "boy", "man", "men", "person", "people", "face", "body", "nude", "naked", "kiss",
+  "anjo", "angel", "jesus", "maria", "santo", "santa",
+];
+
+/** Motivo da recusa, ou null se a descrição pode ir para a IA. */
+export function descricaoRecusada(descricao: string): string | null {
+  const palavras = descricao
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z0-9]+/);
+  const achou = PROIBIDAS.map((p) => p.normalize("NFD").replace(/[\u0300-\u036f]/g, "")).some((p) =>
+    p.endsWith("d") ? palavras.some((w) => w.startsWith(p)) : palavras.includes(p),
+  );
+  return achou ? "O fundo é só paisagem, luz ou objetos: descreva sem pessoas ou figuras." : null;
+}
+
+/** Pedido sempre de paisagem/natureza, para a IA não inventar figuras humanas. */
 export function pedidoDoFundo(descricao: string): string {
   const tema = SUGESTOES_FUNDO[descricao.trim()] ?? descricao.trim();
   return [
-    tema,
-    "minimal scenery, deep navy blue and warm gold tones, soft bokeh light",
-    "calm, elegant, full-bleed background, edge to edge, large empty space, high quality",
+    `serene landscape scenery with ${tema}`,
+    "nature, sky and light only, empty scene, still life photography",
+    "deep navy blue and warm gold tones, soft bokeh light",
+    "calm, wholesome, family friendly, full-bleed background, edge to edge, large empty space, high quality",
   ].join(", ");
 }
 
@@ -27,7 +54,7 @@ export function urlFundoIA(descricao: string, semente: number): string {
   return (
     "https://image.pollinations.ai/prompt/" +
     encodeURIComponent(pedidoDoFundo(descricao)) +
-    `?width=1080&height=1350&nologo=true&private=true&seed=${semente}`
+    `?width=1080&height=1350&nologo=true&private=true&safe=true&seed=${semente}`
   );
 }
 

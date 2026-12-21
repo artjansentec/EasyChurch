@@ -1,8 +1,18 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { apagarFundoAction, enviarFundoAction, gerarFundoIAAction, usarFundoAction } from "@/actions/fundos";
-import { PRAZO_TENTATIVAS_SEG, SUGESTOES_FUNDO, urlFundoIA } from "@/lib/fundo-ia";
+import {
+  apagarFundoAction,
+  enviarFundoAction,
+  gerarFundoIAAction,
+  usarFundoAction,
+} from "@/actions/fundos";
+import {
+  descricaoRecusada,
+  PRAZO_TENTATIVAS_SEG,
+  SUGESTOES_FUNDO,
+  urlFundoIA,
+} from "@/lib/fundo-ia";
 import { Botao, classeBotao, cx } from "./ui";
 
 type Tipo = "escala" | "evento";
@@ -24,11 +34,21 @@ export function FundosBanner({
   /** Se o servidor não conseguir, o mesmo pedido aberto no celular de quem usa (outra rede). */
   const [plano, setPlano] = useState<string | null>(null);
   /** Geração com IA em andamento: a tela tenta de novo sozinha enquanto o serviço está cheio. */
-  const [fila, setFila] = useState<{ tentativa: number; restante: number; motivo: string | null } | null>(null);
+  const [fila, setFila] = useState<{
+    tentativa: number;
+    restante: number;
+    motivo: string | null;
+  } | null>(null);
   const cancelado = useRef(false);
+  /** Fundo recém-gerado esperando aprovação: nada da IA vai para o banner sem alguém olhar antes. */
+  const [previa, setPrevia] = useState<number | null>(null);
   const ocupado = pendente || fila !== null;
 
-  const rodar = (nome: string, fn: () => Promise<{ ok: true } | { ok: false; erro: string }>, sucesso?: string) => {
+  const rodar = (
+    nome: string,
+    fn: () => Promise<{ ok: true } | { ok: false; erro: string }>,
+    sucesso?: string,
+  ) => {
     setMsg(null);
     setAcao(nome);
     iniciar(async () => {
@@ -41,17 +61,28 @@ export function FundosBanner({
 
   const gerar = async (e: React.FormEvent) => {
     e.preventDefault();
-    const semente = Math.floor(Math.random() * 1_000_000);
+    const recusa = descricaoRecusada(descricao);
+    if (recusa) return setMsg({ ok: false, texto: recusa });
+    let semente = Math.floor(Math.random() * 1_000_000);
     const inicio = Date.now();
     cancelado.current = false;
     setPlano(null);
     setMsg(null);
-    for (let tentativa = 1; ; tentativa++) {
+    setPrevia(null);
+    for (
+      let tentativa = 1;
+      ;
+      tentativa++, semente = Math.floor(Math.random() * 1_000_000)
+    ) {
       setFila((f) => ({ tentativa, restante: 0, motivo: f?.motivo ?? null }));
       // Queda de conexão ou servidor demorando: conta como "cheio" e tenta de novo.
-      const r = await gerarFundoIAAction({ descricao, semente, usarEm: "escala" }).catch(() => ({
+      const r = await gerarFundoIAAction({ descricao, semente }).catch(() => ({
         ok: true as const,
-        dados: { pronto: false as const, motivo: "A conexão caiu no meio do caminho.", esperaSeg: 10 },
+        dados: {
+          pronto: false as const,
+          motivo: "A conexão caiu no meio do caminho.",
+          esperaSeg: 10,
+        },
       }));
       if (cancelado.current) break;
       if (!r.ok) {
@@ -59,12 +90,16 @@ export function FundosBanner({
         break;
       }
       if (r.dados.pronto) {
-        setMsg({ ok: true, texto: "Fundo novo pronto e já usado no banner da escala." });
+        setPrevia(r.dados.id);
         break;
       }
       const espera = r.dados.esperaSeg;
       if ((Date.now() - inicio) / 1000 + espera > PRAZO_TENTATIVAS_SEG) {
-        setMsg({ ok: false, texto: "A IA grátis continua cheia. Tente mais tarde ou use o link abaixo." });
+        setMsg({
+          ok: false,
+          texto:
+            "A IA grátis continua cheia. Tente mais tarde ou use o link abaixo.",
+        });
         setPlano(urlFundoIA(descricao, semente));
         break;
       }
@@ -93,7 +128,11 @@ export function FundosBanner({
     // Imagem salva pelo link da IA: corta a marca do serviço também.
     if (plano) dados.set("origem", "ia");
     setPlano(null);
-    rodar("enviar", () => enviarFundoAction(dados), "Imagem enviada e já usada no banner da escala.");
+    rodar(
+      "enviar",
+      () => enviarFundoAction(dados),
+      "Imagem enviada e já usada no banner da escala.",
+    );
     if (arquivo.current) arquivo.current.value = "";
   };
 
@@ -102,8 +141,8 @@ export function FundosBanner({
       <div>
         <h3 className="font-bold">Fundo dos banners</h3>
         <p className="mt-1 text-xs text-suave">
-          A IA grátis cria só o fundo; datas e títulos continuam escritos pelo site. Não escreva nomes de pessoas na
-          descrição.
+          A IA grátis cria só o fundo; datas e títulos continuam escritos pelo
+          site. Não escreva nomes de pessoas na descrição.
         </p>
       </div>
 
@@ -116,7 +155,9 @@ export function FundosBanner({
               onClick={() => setDescricao(s)}
               className={cx(
                 "rounded-full border px-3 py-1 text-xs font-bold",
-                descricao === s ? "border-dourado bg-dourado-claro text-dourado-texto" : "border-borda text-suave hover:border-dourado/50",
+                descricao === s
+                  ? "border-dourado bg-dourado-claro text-dourado-texto"
+                  : "border-borda text-suave hover:border-dourado/50",
               )}
             >
               {s}
@@ -132,54 +173,148 @@ export function FundosBanner({
             aria-label="Descrição do fundo"
             className="min-w-0 flex-1 rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado"
           />
-          <Botao disabled={ocupado || descricao.trim().length < 3}>{fila ? "Gerando…" : "Gerar com IA"}</Botao>
+          <Botao disabled={ocupado || descricao.trim().length < 3}>
+            {fila ? "Gerando…" : "Gerar com IA"}
+          </Botao>
         </div>
         {fila ? (
-          <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-xl bg-dourado-claro/60 p-3 text-sm">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-3 rounded-xl bg-dourado-claro/60 p-3 text-sm"
+          >
             <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-dourado border-t-transparent" />
             <span className="flex-1">
               {fila.restante > 0 ? (
                 <>
-                  <b>Na fila da IA.</b> {fila.motivo} Tentando de novo em {fila.restante} s (tentativa{" "}
-                  {fila.tentativa + 1}).
+                  <b>Na fila da IA.</b> {fila.motivo} Tentando de novo em{" "}
+                  {fila.restante} s (tentativa {fila.tentativa + 1}).
                 </>
               ) : (
                 <>
                   <b>Gerando o fundo…</b>
-                  {fila.tentativa > 1 ? ` Tentativa ${fila.tentativa}.` : " Pode levar até 1 minuto."}
+                  {fila.tentativa > 1
+                    ? ` Tentativa ${fila.tentativa}.`
+                    : " Pode levar até 1 minuto."}
                 </>
               )}
-              <span className="block text-xs text-suave">Pode deixar esta tela aberta; o site tenta sozinho.</span>
+              <span className="block text-xs text-suave">
+                Pode deixar esta tela aberta; o site tenta sozinho.
+              </span>
             </span>
-            <button type="button" onClick={cancelar} className="text-xs font-bold text-dourado-texto underline">
+            <button
+              type="button"
+              onClick={cancelar}
+              className="text-xs font-bold text-dourado-texto underline"
+            >
               Cancelar
             </button>
           </div>
         ) : (
           <p className="text-xs text-suave">
-            Descreva em poucas palavras: paisagem, luz, flores, uma data especial. Grátis: 1 imagem a cada 45 segundos.
+            Descreva em poucas palavras: paisagem, luz, flores, uma data
+            especial. Grátis: 1 imagem a cada 45 segundos.
           </p>
         )}
       </form>
 
       <div className="flex items-center gap-3 text-sm">
         <span className="text-suave">ou</span>
-        <label className={classeBotao("secundario", cx("cursor-pointer px-4 py-2", ocupado && "pointer-events-none opacity-50"))}>
+        <label
+          className={classeBotao(
+            "secundario",
+            cx(
+              "cursor-pointer px-4 py-2",
+              ocupado && "pointer-events-none opacity-50",
+            ),
+          )}
+        >
           {acao === "enviar" ? "Enviando…" : "Enviar imagem"}
-          <input ref={arquivo} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={enviar} />
+          <input
+            ref={arquivo}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={enviar}
+          />
         </label>
         <span className="text-xs text-suave">JPG, PNG ou WEBP até 4 MB</span>
       </div>
 
+      {previa !== null && (
+        <div className="flex gap-4 rounded-2xl border-2 border-dourado p-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/api/banner/fundo/${previa}`}
+            alt="Fundo gerado pela IA"
+            className="aspect-[4/5] w-32 shrink-0 rounded-xl object-cover"
+          />
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-sm font-bold">Confira o fundo antes de usar</p>
+            <p className="text-xs text-suave">
+              A IA pode errar. Se a imagem não for adequada para a igreja,
+              descarte.
+            </p>
+            <div className="mt-auto flex flex-wrap gap-2">
+              <Botao
+                className="px-3 py-2 text-xs"
+                disabled={ocupado}
+                onClick={() =>
+                  rodar(
+                    "usar",
+                    async () => {
+                      const r = await usarFundoAction({
+                        tipo: "escala",
+                        id: previa,
+                      });
+                      if (r.ok) setPrevia(null);
+                      return r;
+                    },
+                    "Fundo aprovado e usado no banner da escala.",
+                  )
+                }
+              >
+                Usar na escala
+              </Botao>
+              <Botao
+                variante="secundario"
+                className="px-3 py-2 text-xs"
+                disabled={ocupado}
+                onClick={() =>
+                  rodar(
+                    "descartar",
+                    async () => {
+                      const r = await apagarFundoAction({ id: previa });
+                      if (r.ok) setPrevia(null);
+                      return r;
+                    },
+                    "Fundo descartado.",
+                  )
+                }
+              >
+                Descartar
+              </Botao>
+            </div>
+          </div>
+        </div>
+      )}
       {msg && !fila && (
-        <p role="status" className={cx("text-sm", msg.ok ? "text-verde" : "text-vermelho")}>
+        <p
+          role="status"
+          className={cx("text-sm", msg.ok ? "text-verde" : "text-vermelho")}
+        >
           {msg.texto}
         </p>
       )}
       {plano && (
         <p className="rounded-xl bg-fundo p-3 text-xs">
           Outra forma:{" "}
-          <a href={plano} target="_blank" rel="noreferrer noopener" className="font-bold text-dourado-texto underline">
+          <a
+            href={plano}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="font-bold text-dourado-texto underline"
+          >
             abrir a imagem aqui
           </a>
           , salvar no aparelho e usar <b>Enviar imagem</b>.
@@ -189,12 +324,24 @@ export function FundosBanner({
       {fundos.length > 0 && (
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {fundos.map((f) => {
-            const usos = (Object.keys(ROTULO) as Tipo[]).filter((t) => emUso[t] === f.id);
+            const usos = (Object.keys(ROTULO) as Tipo[]).filter(
+              (t) => emUso[t] === f.id,
+            );
             return (
               <li key={f.id} className="flex flex-col gap-1.5">
-                <div className={cx("relative overflow-hidden rounded-xl border-2", usos.length ? "border-dourado" : "border-transparent")}>
+                <div
+                  className={cx(
+                    "relative overflow-hidden rounded-xl border-2",
+                    usos.length ? "border-dourado" : "border-transparent",
+                  )}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/banner/fundo/${f.id}`} alt={f.descricao} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                  <img
+                    src={`/api/banner/fundo/${f.id}`}
+                    alt={f.descricao}
+                    loading="lazy"
+                    className="aspect-[4/5] w-full object-cover"
+                  />
                   {usos.length > 0 && (
                     <span className="absolute top-1 left-1 rounded-full bg-dourado px-2 py-0.5 text-[10px] font-bold text-white">
                       {usos.map((t) => ROTULO[t]).join(" · ")}
@@ -204,13 +351,19 @@ export function FundosBanner({
                     type="button"
                     aria-label={`Apagar fundo ${f.descricao}`}
                     disabled={pendente}
-                    onClick={() => confirm("Apagar este fundo?") && rodar("apagar", () => apagarFundoAction({ id: f.id }))}
+                    onClick={() =>
+                      confirm("Apagar este fundo?") &&
+                      rodar("apagar", () => apagarFundoAction({ id: f.id }))
+                    }
                     className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-noite/70 text-xs text-white hover:bg-noite"
                   >
                     ✕
                   </button>
                 </div>
-                <p className="truncate text-[11px] text-suave" title={f.descricao}>
+                <p
+                  className="truncate text-[11px] text-suave"
+                  title={f.descricao}
+                >
                   {f.origem === "ia" ? "IA · " : ""}
                   {f.descricao}
                 </p>
@@ -223,10 +376,19 @@ export function FundosBanner({
                         type="button"
                         disabled={pendente}
                         aria-pressed={ativo}
-                        onClick={() => rodar(t, () => usarFundoAction({ tipo: t, id: ativo ? null : f.id }))}
+                        onClick={() =>
+                          rodar(t, () =>
+                            usarFundoAction({
+                              tipo: t,
+                              id: ativo ? null : f.id,
+                            }),
+                          )
+                        }
                         className={cx(
                           "flex-1 rounded-lg px-1 py-1 text-[11px] font-bold",
-                          ativo ? "bg-dourado-claro text-dourado-texto" : "text-suave hover:bg-fundo",
+                          ativo
+                            ? "bg-dourado-claro text-dourado-texto"
+                            : "text-suave hover:bg-fundo",
                         )}
                       >
                         {ROTULO[t]}
@@ -239,7 +401,12 @@ export function FundosBanner({
           })}
         </ul>
       )}
-      {fundos.length > 0 && <p className="text-xs text-suave">Toque em Escala ou Eventos para usar o fundo; toque de novo para tirar.</p>}
+      {fundos.length > 0 && (
+        <p className="text-xs text-suave">
+          Toque em Escala ou Eventos para usar o fundo; toque de novo para
+          tirar.
+        </p>
+      )}
     </div>
   );
 }
