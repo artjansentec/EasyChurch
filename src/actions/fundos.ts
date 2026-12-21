@@ -27,7 +27,7 @@ export async function gerarFundoIAAction(input: {
           .trim()
           .min(3, "Descreva o fundo")
           .max(MAX_DESCRICAO, `Descrição muito longa (até ${MAX_DESCRICAO} letras)`)
-          .refine((d) => descricaoRecusada(d) === null, "O fundo é só paisagem, luz ou objetos: descreva sem pessoas ou figuras."),
+          .refine((d) => descricaoRecusada(d) === null, "Fora do escopo da igreja: use paisagem, símbolos cristãos ou bonequinhos."),
         semente: z.number().int().min(0).max(1_000_000),
         finalidade: zTipo,
       })

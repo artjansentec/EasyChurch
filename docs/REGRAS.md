@@ -139,8 +139,9 @@ O coordenador **encaminha** a resposta para a Comunidade.
 - Nenhum serviço pago.
 - O site não envia mensagens nem e-mails sozinho: a agenda vai por **link ou arquivo** dentro da mensagem que o coordenador encaminha. Nenhuma conta Google é conectada.
 - Fundo dos banners por **IA grátis** (Pollinations, sem chave): só o fundo, os textos são do site. O serviço grátis faz 1 imagem a cada 45 segundos e às vezes fica cheio (a tela espera e tenta de novo sozinha por até 6 minutos); a imagem fica guardada no banco e também dá para enviar uma imagem própria. Na descrição do fundo, nunca nomes de pessoas.
-  - Todo pedido à IA vai dentro de um **brief fixo da igreja** (`src/lib/fundo-ia.ts`): imagem cristã, adequada para toda a família, só paisagem, natureza, céu, luz ou objetos simples; tom de culto ou de evento.
-  - O fundo da IA **só vai para o banner depois que um coordenador aprova** na prévia. O pedido é sempre de paisagem, com o filtro de conteúdo do serviço ligado, e descrições com pessoas ou corpos são recusadas.
+  - Todo pedido à IA vai dentro de um **brief fixo da igreja** (`src/lib/fundo-ia.ts`): imagem cristã protestante, adequada para toda a família: paisagem, natureza, céu, luz ou símbolos (Bíblia aberta, cruz vazia, pomba, pão e cálice, peixe, velas, igreja); tom de culto ou de evento.
+  - **Pessoas só como bonequinhos**: se a descrição fala de pessoas (bonequinhos, família, crianças…), o pedido muda para ilustração de livro infantil, com figuras pequenas, sorridentes e bem vestidas, nunca foto.
+  - O fundo da IA **só vai para o banner depois que um coordenador aprova** na prévia. O filtro de conteúdo do serviço fica sempre ligado, e descrições com corpo, nudez, romance ou imagens de santos, Maria, anjos ou Jesus são recusadas.
 - Se um dia quiserem que o bot envie sozinho, isso passa a ser **cobrado pela Meta**. Só será ligado por decisão da igreja.
 
 ---

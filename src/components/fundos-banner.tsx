@@ -258,7 +258,8 @@ export function FundosBanner({
         ) : (
           <p className="text-xs text-suave">
             Dica: frases curtas e concretas funcionam melhor (a IA entende
-            inglês melhor que português). Grátis: 1 imagem a cada 45 segundos.
+            inglês melhor que português). Com pessoas, sai sempre em
+            bonequinhos de desenho. Grátis: 1 imagem a cada 45 segundos.
           </p>
         )}
       </form>

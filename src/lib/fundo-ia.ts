@@ -9,34 +9,62 @@ export const SUGESTOES_FUNDO: Record<string, string> = {
   "Luz dourada suave": "soft golden light rays",
   "Céu ao amanhecer": "sunrise sky with soft clouds",
   "Flores do campo": "wild field flowers, shallow depth of field",
-  "Pão e cálice": "bread and wine chalice on a wooden table, still life",
+  "Pão e cálice": "bread and a simple cup on a wooden table, the Lord's Supper",
+  "Cruz vazia": "a plain empty wooden cross on a hill at sunrise",
+  "Bíblia aberta": "an open Bible with soft light on its pages",
+  "Pomba e luz": "a white dove flying in rays of light, symbol of the Holy Spirit",
+  "Bonequinhos felizes": "a group of happy smiling cartoon figures of a church family together, waving",
+  "Bonequinhos louvando": "happy cartoon figures singing praise together with music notes around them",
   Natal: "christmas lights and pine branches",
   Páscoa: "empty tomb at dawn, easter morning light, garden",
 };
 
 /**
- * Palavras que levam a IA a desenhar pessoas ou corpos. O fundo é só paisagem, luz ou objetos:
- * a descrição livre com essas palavras é recusada antes de ir para a IA.
+ * Palavras que levam a IA a conteúdo fora do escopo da igreja: corpo, nudez, sensualidade,
+ * romance. Pessoas são permitidas só como bonequinhos (o estilo vira ilustração infantil).
+ * Imagens de santos, Maria, anjos ou de Jesus ficam de fora (igreja protestante: só símbolos).
+ * A descrição livre com essas palavras é recusada antes de ir para a IA.
  */
 const PROIBIDAS = [
-  "mulher", "mulheres", "homem", "homens", "menina", "menino", "moça", "moca", "garota", "garoto", "rapaz",
-  "criança", "crianca", "pessoa", "pessoas", "gente", "rosto", "corpo", "pele", "nu", "nua", "nus", "nuas",
-  "pelad", "sensual", "sexy", "sex", "biquini", "biquíni", "lingerie", "modelo", "beijo", "casal", "noiva",
-  "woman", "women", "girl", "boy", "man", "men", "person", "people", "face", "body", "nude", "naked", "kiss",
-  "anjo", "angel", "jesus", "maria", "santo", "santa",
+  "rosto", "corpo", "pele", "nu", "nua", "nus", "nuas", "pelad", "sensual", "sexy", "sex", "biquini",
+  "lingerie", "modelo", "beijo", "beijando", "namorad", "noiva", "decote", "seio", "seios", "bumbum",
+  "gostos", "face", "body", "skin", "nude", "naked", "kiss", "bikini", "swimsuit",
+  "anjo", "anjos", "angel", "jesus", "cristo", "maria", "santo", "santa", "santos", "santas", "virgem", "papa",
+  "estatua", "crucifixo", "terco",
 ];
+
+/** Expressões da igreja que contêm palavras da lista, mas são permitidas. */
+const PERMITIDAS = ["espirito santo", "santa ceia", "igreja de cristo"];
+
+/** Palavras que indicam pessoas: o pedido sai em estilo de bonequinhos, não de foto. */
+const PESSOAS = [
+  "bonequinho", "boneco", "pessoa", "gente", "famili", "crianc", "mulher", "homem", "homens", "menin", "irmao",
+  "irmaos", "irma", "irmas", "jovem", "jovens", "adolescent", "idos", "pastor", "pai", "pais", "mae", "maes",
+  "bebe", "casal", "amigo", "amiga", "povo", "grupo", "coral", "figura", "personagem", "people", "person",
+  "family", "child", "kid", "figure", "cartoon", "woman", "women", "man", "men", "girl", "boy",
+];
+
+function palavrasDe(texto: string): string[] {
+  let t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  for (const ok of PERMITIDAS) t = t.replaceAll(ok, " ");
+  return t.split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/** Palavras "fortes" casam inteiras; as que são radicais (ex.: "pelad", "famili") casam pelo começo. */
+function contem(palavras: string[], lista: string[]): boolean {
+  return lista.some((p) => palavras.some((w) => w === p || (p.length >= 5 && w.startsWith(p))));
+}
 
 /** Motivo da recusa, ou null se a descrição pode ir para a IA. */
 export function descricaoRecusada(descricao: string): string | null {
-  const palavras = descricao
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .split(/[^a-z0-9]+/);
-  const achou = PROIBIDAS.map((p) => p.normalize("NFD").replace(/[\u0300-\u036f]/g, "")).some((p) =>
-    p.endsWith("d") ? palavras.some((w) => w.startsWith(p)) : palavras.includes(p),
-  );
-  return achou ? "O fundo é só paisagem, luz ou objetos: descreva sem pessoas ou figuras." : null;
+  return contem(palavrasDe(descricao), PROIBIDAS)
+    ? "Fora do escopo da igreja: use paisagem, símbolos cristãos ou bonequinhos, sem corpo, romance ou imagens de santos."
+    : null;
+}
+
+/** A descrição pede pessoas? Então o pedido vira ilustração de bonequinhos. */
+export function pedePessoas(descricao: string): boolean {
+  return contem(palavrasDe(descricao), PESSOAS);
 }
 
 export type FinalidadeFundo = "escala" | "evento";
@@ -62,19 +90,30 @@ export const BRIEF_FUNDO: Record<FinalidadeFundo, { abertura: string; resumo: st
   },
 };
 
-const ESCOPO =
-  "Only landscapes, nature, sky, light, or simple still life objects such as an open Bible, a wooden cross, bread and a cup, candles, flowers or a small church building, in an empty peaceful setting.";
+const SIMBOLOS =
+  "Protestant Christian symbols such as an open Bible, a plain empty wooden cross, a white dove, bread and a cup, a fish symbol, candles, light rays or a small simple church building";
+const ESCOPO = `Only landscapes, nature, sky, light, or ${SIMBOLOS}, in a peaceful setting.`;
 const ESTILO =
   "Soft cinematic photography, deep navy blue and warm gold palette, gentle glowing light, large calm empty area at the top, full-bleed edge to edge, high quality.";
+/** Com pessoas: sempre bonequinhos de livro infantil, nunca foto (é o que evita imagens impróprias). */
+const ESCOPO_BONEQUINHOS = `Cute simple cartoon figures like a children's Sunday school picture book: round heads, big friendly smiles, small chubby bodies, fully dressed in modest long-sleeved everyday clothes, shown small and from a distance. They may hold or stand near ${SIMBOLOS}.`;
+const ESTILO_BONEQUINHOS =
+  "Flat vector illustration, children's book style, clean shapes, deep navy blue and warm gold palette with soft pastel accents, large calm empty area at the top, full-bleed edge to edge.";
 
 /** Resumo em português do que vai sempre junto com a descrição (mostrado na tela). */
 export const RESUMO_BRIEF =
-  "Sempre junto: imagem para igreja cristã, adequada para toda a família; só paisagem, natureza, céu, luz ou objetos simples (Bíblia, cruz de madeira, pão e cálice, velas, flores, igreja); tons azul-noite e dourado, espaço livre no alto para o texto.";
+  "Sempre junto: imagem para igreja cristã protestante, adequada para toda a família; paisagem, natureza, céu, luz ou símbolos (Bíblia aberta, cruz vazia, pomba, pão e cálice, peixe, velas, igreja). Pessoas só como bonequinhos felizes de desenho infantil, bem vestidos e pequenos. Tons azul-noite e dourado, espaço livre no alto para o texto.";
 
 /** Pedido completo: brief da igreja + a cena descrita pelo coordenador. */
 export function pedidoDoFundo(descricao: string, finalidade: FinalidadeFundo = "escala"): string {
   const cena = (SUGESTOES_FUNDO[descricao.trim()] ?? descricao.trim()).slice(0, MAX_DESCRICAO);
-  return [BRIEF_FUNDO[finalidade].abertura, `Scene: ${cena}.`, ESCOPO, ESTILO].join(" ");
+  const bonequinhos = pedePessoas(descricao) || pedePessoas(cena);
+  return [
+    BRIEF_FUNDO[finalidade].abertura,
+    `Scene: ${cena}.`,
+    bonequinhos ? ESCOPO_BONEQUINHOS : ESCOPO,
+    bonequinhos ? ESTILO_BONEQUINHOS : ESTILO,
+  ].join(" ");
 }
 
 export function urlFundoIA(descricao: string, semente: number, finalidade: FinalidadeFundo = "escala"): string {
