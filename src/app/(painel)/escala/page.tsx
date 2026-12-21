@@ -48,6 +48,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
   const acoes = (
     <>
       {podeEditar && <BotaoGerar inicio={hoje} fim={fimGeracao} />}
+      <Link href="/escala/equilibrio" className={classeBotao("secundario")}>
+        Equilíbrio
+      </Link>
       <Link href={`/imprimir/escala?mes=${mes}`} className={classeBotao("secundario")}>
         Imprimir mês
       </Link>

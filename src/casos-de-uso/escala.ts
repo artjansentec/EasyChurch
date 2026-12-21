@@ -15,6 +15,7 @@ import { HistoricoCarga } from "@/domain/escala/carga";
 import { avaliarEdicao } from "@/domain/escala/editar";
 import { escolherBackup, gerarEscala } from "@/domain/escala/gerar";
 import { conflitosDeIndisponibilidade, indisponivelEm } from "@/domain/escala/conflitos";
+import { calcularEquilibrio } from "@/domain/escala/equilibrio";
 import { grupoDa, mapaSeguidoras } from "@/domain/escala/juntas";
 import { naPrincipal, opcoesDeTroca, seguidorasDe, substituir } from "@/domain/escala/substituir";
 import { textoAvisoSubstituto, textoEscala, textoEscalaDoMes } from "@/domain/mensagem/escala";
@@ -330,4 +331,10 @@ export async function vagasDaPessoaNoPeriodo(pessoaId: number, inicio: DataISO, 
   return escalados
     .filter((e) => e.data >= hoje && !seguidoras.has(e.funcaoId))
     .map((e) => ({ escalacaoId: e.id, data: e.data, funcao: grupoDa(funcoes, e.funcaoId)?.nome ?? e.funcao }));
+}
+
+/** Quantas vezes cada pessoa serviu no período (relatório de equilíbrio). */
+export async function equilibrioNoPeriodo(inicio: DataISO, fim: DataISO) {
+  const [contexto, escalacoes] = await Promise.all([carregarContexto(), repo.listarEscalacoes(inicio, fim)]);
+  return calcularEquilibrio(escalacoes, contexto.funcoes, contexto.pessoas, contexto.preferencias);
 }
