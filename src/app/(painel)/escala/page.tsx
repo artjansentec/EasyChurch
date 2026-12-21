@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { escalaDoDomingo, resumoDoMes, type StatusDomingo } from "@/casos-de-uso/escala";
 import { BotaoCopiar, BotaoGerar, BotaoRefazerDomingo } from "@/components/escala/botoes";
-import { AcoesCelular, Cabecalho, Carregando, Cartao, cx, Rotulo, Selo, Vazio } from "@/components/ui";
+import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, cx, Rotulo, Selo, Vazio } from "@/components/ui";
 import {
   diaPorExtenso,
   formatarBR,
@@ -48,6 +48,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
   const acoes = (
     <>
       {podeEditar && <BotaoGerar inicio={hoje} fim={fimGeracao} />}
+      <Link href={`/imprimir/escala?mes=${mes}`} className={classeBotao("secundario")}>
+        Imprimir mês
+      </Link>
       <BotaoCopiar texto={escala.texto} />
     </>
   );
