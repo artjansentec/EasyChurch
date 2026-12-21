@@ -138,6 +138,7 @@ O coordenador **encaminha** a resposta para a Comunidade.
 
 - Nenhum serviço pago.
 - O site não envia mensagens nem e-mails sozinho: a agenda vai por **link ou arquivo** dentro da mensagem que o coordenador encaminha. Nenhuma conta Google é conectada.
+- Fundo dos banners por **IA grátis** (Pollinations, sem chave): só o fundo, os textos são do site. O serviço grátis faz 1 imagem a cada 45 segundos e às vezes fica cheio; a imagem fica guardada no banco e também dá para enviar uma imagem própria. Na descrição do fundo, nunca nomes de pessoas.
 - Se um dia quiserem que o bot envie sozinho, isso passa a ser **cobrado pela Meta**. Só será ligado por decisão da igreja.
 
 ---

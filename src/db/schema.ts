@@ -164,3 +164,12 @@ export const config = pgTable("config", {
   chave: text("chave").primaryKey(),
   valor: text("valor").notNull(),
 });
+
+/** Fundos dos banners (gerados por IA ou enviados). Imagem JPEG 1080×1350 em base64. */
+export const fundosBanner = pgTable("fundos_banner", {
+  id: serial("id").primaryKey(),
+  descricao: text("descricao").notNull(),
+  origem: text("origem", { enum: ["ia", "envio"] }).notNull(),
+  imagem: text("imagem").notNull(),
+  criadoEm: criadoEm(),
+});

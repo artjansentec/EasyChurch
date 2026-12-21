@@ -19,8 +19,19 @@ async function fonte(familia: string, peso: number, texto: string): Promise<Arra
   return (await fetch(arquivo, { cache: "force-cache" })).arrayBuffer();
 }
 
-export async function imagemBanner(args: { chamada: string; titulo: string; quando: string; nomeArquivo: string }) {
-  const { chamada, titulo, quando, nomeArquivo } = args;
+/** Escurece o fundo atrás dos textos, para ler bem com qualquer imagem. */
+export const VEU_FUNDO =
+  "linear-gradient(180deg, rgba(31,36,51,0.88) 0%, rgba(31,36,51,0.55) 40%, rgba(31,36,51,0.35) 65%, rgba(31,36,51,0.9) 100%)";
+
+export async function imagemBanner(args: {
+  chamada: string;
+  titulo: string;
+  quando: string;
+  nomeArquivo: string;
+  /** Fundo em JPEG base64 (gerado por IA ou enviado). Sem ele, o fundo é azul-noite liso. */
+  fundo?: string | null;
+}) {
+  const { chamada, titulo, quando, nomeArquivo, fundo } = args;
   const rodape = IGREJA.nome;
   const [playfair, inter] = await Promise.all([
     fonte("Playfair Display", 700, titulo),
@@ -42,8 +53,21 @@ export async function imagemBanner(args: { chamada: string; titulo: string; quan
           fontFamily: "Inter",
         }}
       >
+        {fundo && (
+          // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+          <img
+            src={`data:image/jpeg;base64,${fundo}`}
+            width={LARGURA}
+            height={ALTURA}
+            style={{ position: "absolute", top: 0, left: 0, width: LARGURA, height: ALTURA }}
+          />
+        )}
+        {fundo && (
+          <div style={{ position: "absolute", top: 0, left: 0, width: LARGURA, height: ALTURA, backgroundImage: VEU_FUNDO }} />
+        )}
         <div
           style={{
+            display: fundo ? "none" : "flex",
             position: "absolute",
             top: -180,
             right: -180,
@@ -54,7 +78,16 @@ export async function imagemBanner(args: { chamada: string; titulo: string; quan
           }}
         />
         <div style={{ fontSize: 34, letterSpacing: 8, color: DOURADO, fontWeight: 700 }}>{chamada.toUpperCase()}</div>
-        <div style={{ marginTop: 28, fontFamily: "Playfair Display", fontSize: 150, lineHeight: 1.05, fontWeight: 700 }}>
+        <div
+          style={{
+            marginTop: 28,
+            fontFamily: "Playfair Display",
+            fontSize: 150,
+            lineHeight: 1.05,
+            fontWeight: 700,
+            textShadow: fundo ? "0 4px 24px rgba(0,0,0,0.45)" : "none",
+          }}
+        >
           {titulo}
         </div>
         <div style={{ marginTop: 48, display: "flex", alignItems: "center", fontSize: 44, fontWeight: 700 }}>

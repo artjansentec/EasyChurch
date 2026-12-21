@@ -2,13 +2,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { datasDasPessoasNoMes } from "@/casos-de-uso/agenda";
 import { escalaDoDomingo } from "@/casos-de-uso/escala";
+import { fundosEmUso, listarFundos } from "@/casos-de-uso/fundos";
 import { Banner } from "@/components/banner";
+import { FundosBanner } from "@/components/fundos-banner";
 import { BotaoCopiar } from "@/components/escala/botoes";
 import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, cx, Selo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
 import { listarEventos } from "@/db/repos/eventos";
 import { diaPorExtenso, diasEntre, formatarBR, hojeBrasilia, mesPorExtenso, paraData, somarDias, somarMeses } from "@/domain/datas";
-import { exigirLogin } from "@/lib/auth";
+import { exigirLogin, temPermissao } from "@/lib/auth";
 
 // Figma: "07 Avisos" (celular) e "Desktop · Avisos".
 export default function PaginaAvisos(props: PageProps<"/avisos">) {
@@ -88,11 +90,13 @@ const horaBR = (d: Date) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(d).replace(":00", "h");
 
 async function Conteudo() {
-  await exigirLogin();
+  const usuario = await exigirLogin();
   const hoje = hojeBrasilia();
-  const [escala, eventos] = await Promise.all([
+  const [escala, eventos, fundos, emUso] = await Promise.all([
     escalaDoDomingo(),
     listarEventos(new Date(`${hoje}T00:00:00-03:00`), new Date(`${somarDias(hoje, 31)}T00:00:00-03:00`)),
+    listarFundos(),
+    fundosEmUso(),
   ]);
 
   // Próximos avisos: a escala de domingo e os lembretes dos eventos (30, 14, 7, 1 dia antes e no dia).
@@ -125,6 +129,7 @@ async function Conteudo() {
       titulo={diaPorExtenso(escala.data)}
       quando={`Culto às ${IGREJA.horarioCulto}`}
       rodape={IGREJA.nome}
+      fundoUrl={emUso.escala ? `/api/banner/fundo/${emUso.escala}` : null}
     />
   );
   const urlBanner = `/api/banner/escala/${escala.data}`;
@@ -155,7 +160,14 @@ async function Conteudo() {
       <h2 className="mt-6 font-bold lg:hidden">Pronto para a Comunidade</h2>
 
       <div className="mt-3 grid gap-6 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="max-w-md lg:max-w-none">{banner}</div>
+        <div className="flex max-w-md flex-col gap-6 lg:max-w-none">
+          {banner}
+          {temPermissao(usuario, "escala") && (
+            <Cartao className="p-5">
+              <FundosBanner fundos={fundos} emUso={emUso} />
+            </Cartao>
+          )}
+        </div>
 
         <div className="flex flex-col gap-6">
           <Cartao className="p-5">

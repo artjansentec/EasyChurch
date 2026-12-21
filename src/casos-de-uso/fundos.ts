@@ -1,0 +1,49 @@
+import "server-only";
+import * as repo from "@/db/repos/fundos";
+import { gerarImagemIA, IaIndisponivel } from "@/integracoes/ia-imagem";
+import { prepararFundo } from "@/integracoes/imagem";
+import { ErroDeRegra } from "./escala";
+
+// Fundos dos banners: gerados por IA grátis ou enviados pelo coordenador.
+// Ficam guardados no banco para não depender do serviço de IA toda vez.
+
+const MAXIMO_GUARDADOS = 12;
+export const TIPOS_ACEITOS = ["image/jpeg", "image/png", "image/webp"];
+export const TAMANHO_MAXIMO = 4 * 1024 * 1024;
+
+async function guardar(descricao: string, origem: "ia" | "envio", imagem: string) {
+  const id = await repo.salvarFundo({ descricao, origem, imagem });
+  const emUso = Object.values(await repo.fundosEmUso()).filter((x): x is number => x !== null);
+  await repo.limparFundosAntigos(MAXIMO_GUARDADOS, emUso);
+  return id;
+}
+
+/** Pede o fundo à IA grátis e guarda (cortando a marca do serviço). */
+export async function gerarFundoComIA(descricao: string, semente: number) {
+  try {
+    const bruta = await gerarImagemIA(descricao, semente);
+    return { id: await guardar(descricao, "ia", await prepararFundo(bruta, true)) };
+  } catch (e) {
+    if (e instanceof IaIndisponivel) throw new ErroDeRegra(e.message);
+    throw e;
+  }
+}
+
+/**
+ * Guarda uma imagem de fundo. `origem: "ia"` = veio da IA grátis (o navegador gerou):
+ * corta a faixa de baixo, onde o serviço põe a marca dele.
+ */
+export async function enviarFundo(arquivo: File, origem: "ia" | "envio", descricao?: string) {
+  if (!TIPOS_ACEITOS.includes(arquivo.type)) throw new ErroDeRegra("Envie uma imagem JPG, PNG ou WEBP.");
+  if (arquivo.size > TAMANHO_MAXIMO) throw new ErroDeRegra("A imagem passa de 4 MB.");
+  let imagem: string;
+  try {
+    imagem = await prepararFundo(Buffer.from(await arquivo.arrayBuffer()), origem === "ia");
+  } catch {
+    throw new ErroDeRegra("Não consegui abrir essa imagem.");
+  }
+  const nome = descricao?.trim().slice(0, 80) || arquivo.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Imagem enviada";
+  return { id: await guardar(nome, origem, imagem) };
+}
+
+export const { listarFundos, fundosEmUso, definirFundo, apagarFundo, imagemEmUso, imagemDoFundo } = repo;

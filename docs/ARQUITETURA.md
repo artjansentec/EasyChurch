@@ -87,7 +87,9 @@ src/
     login.ts                # usuário e senha (scrypt), bloqueio após 5 erros
   actions/                  # Server Actions ("controllers"): validam com Zod e checam permissão
   integracoes/              # serviços externos (finos, sem regra)
-    banner.tsx              # banner em imagem (Vercel OG)
+    banner.tsx              # banner em imagem (Vercel OG), com o fundo escolhido
+    ia-imagem.ts            # fundo por IA grátis (Pollinations, sem chave), pedido pelo servidor
+    imagem.ts               # ajusta o fundo para 1080×1350 JPEG (sharp) e corta a marca da IA
     whatsapp.ts             # Fase 4
   lib/
     auth.ts                 # usuário atual e verificação de permissão
@@ -130,7 +132,8 @@ erDiagram
 | `substituicoes` | id, escalacao_id, saiu_pessoa_id, entrou_pessoa_id, criado_em, criado_por | Histórico. Conta para a carga de quem entrou |
 | `eventos` | id, titulo, inicio, local, descricao, imagem_url | Fase 3 |
 | `coordenadores` | pessoa_id, usuario, senha_hash, tentativas, bloqueado_ate, telefone_whatsapp, permissao | permissao: `admin` \| `escala` \| `consulta`. Senha só como hash scrypt |
-| `config` | chave, valor | Ajustes futuros (ex.: janela de carga) |
+| `config` | chave, valor | `fundo_banner_escala` e `fundo_banner_evento`: id do fundo em uso |
+| `fundos_banner` | id, descricao, origem, imagem, criado_em | `origem`: `ia` \| `envio`. Imagem JPEG 1080×1350 em base64. Guarda os 12 mais novos (e os em uso) |
 
 Restrições importantes no banco:
 - `escalacoes`: único por (data, funcao_id, vaga).
@@ -252,6 +255,7 @@ sequenceDiagram
 | `/avisos` | 07 Avisos / Desktop · Avisos | Banner, texto, próximos lembretes e as datas de cada pessoa (mensagem + arquivo da agenda) |
 | `/configuracoes` | (sem desenho) | Trocar a própria senha; coordenadores com usuário, senha e permissão |
 | `/api/banner/escala/[data]`, `/api/banner/evento/[id]` | — | Banner em PNG 1080×1350 (público: não tem nomes) |
+| `/api/banner/fundo/[id]` | — | Imagem de fundo guardada (público: não tem nomes; cache longo) |
 | `/api/health` | — | App e banco no ar |
 
 Componentes visuais em `src/components/`. Cores e fontes em `src/app/globals.css` (tokens do Figma, modo escuro pela classe `dark`).

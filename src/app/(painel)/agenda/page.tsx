@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { resumoDoMes } from "@/casos-de-uso/escala";
 import { AlternarCulto } from "@/components/agenda/alternar-culto";
 import { FormEvento } from "@/components/agenda/form-evento";
+import { fundosEmUso } from "@/casos-de-uso/fundos";
 import { Banner } from "@/components/banner";
 import { BotaoLink, Cabecalho, Carregando, Cartao, classeBotao, cx, Rotulo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
@@ -65,11 +66,12 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
   const inicioGrade = somarDias(inicioMes, -paraData(inicioMes).getUTCDay());
   const fimGrade = somarDias(fimMes, 6 - paraData(fimMes).getUTCDay());
 
-  const [domingos, eventosMes, proximosEventos, escalados] = await Promise.all([
+  const [domingos, eventosMes, proximosEventos, escalados, emUso] = await Promise.all([
     resumoDoMes(mes),
     listarEventos(new Date(`${inicioGrade}T00:00:00-03:00`), new Date(`${somarDias(fimGrade, 1)}T00:00:00-03:00`)),
     listarEventos(new Date(`${hoje}T00:00:00-03:00`), new Date(`${somarDias(hoje, 120)}T00:00:00-03:00`)),
     escaladosComFuncao(inicioGrade, fimGrade),
+    fundosEmUso(),
   ]);
 
   // Quem está em cada domingo, uma linha por função (Ajudantes juntam os dois nomes).
@@ -129,6 +131,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
           titulo={destaque.titulo}
           quando={`${formatarBR(destaqueBR.data).slice(0, 5)} às ${horaCurta(destaqueBR.hora)}`}
           rodape={IGREJA.nome}
+          fundoUrl={emUso.evento ? `/api/banner/fundo/${emUso.evento}` : null}
         />
       </div>
       <dl className="mt-5 grid gap-3 text-sm">
@@ -199,6 +202,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
               titulo={destaque.titulo.split(" ").slice(2).join(" ") || destaque.titulo}
               quando={`${formatarBR(destaqueBR.data).slice(0, 5)} às ${horaCurta(destaqueBR.hora)}`}
               rodape={`Lembretes: ${IGREJA.lembretesEvento.join(" · ")} dia antes`}
+              fundoUrl={emUso.evento ? `/api/banner/fundo/${emUso.evento}` : null}
             />
           </Link>
         )}

@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { IGREJA } from "@/config/igreja";
 import { diaPorExtenso, ehDomingo } from "@/domain/datas";
+import { imagemEmUso } from "@/casos-de-uso/fundos";
 import { imagemBanner } from "@/integracoes/banner";
 
 // Banner da escala de domingo. Público: mostra só a data e o horário (sem nomes).
@@ -15,5 +16,6 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/banner/escala/[
     titulo: diaPorExtenso(data),
     quando: `Culto às ${IGREJA.horarioCulto}`,
     nomeArquivo: `escala-${data}`,
+    fundo: await imagemEmUso("escala"),
   });
 }

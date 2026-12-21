@@ -29,6 +29,13 @@
       "when": 1797652217058,
       "tag": "0003_visitante",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797857038093,
+      "tag": "0004_fundos_banner",
+      "breakpoints": true
     }
   ]
 }
