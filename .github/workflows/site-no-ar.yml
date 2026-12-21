@@ -1,0 +1,57 @@
+name: Site no ar
+
+# De hora em hora confere /api/health. Se o site não responder (3 tentativas em ~1 minuto),
+# abre a issue "Site fora do ar"; quando voltar, comenta e fecha. Grátis (GitHub Actions).
+# O endereço fica no segredo SITE_URL (não aparece nos registros públicos).
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: site-no-ar
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir e avisar
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$SITE_URL" ]; then echo "Segredo SITE_URL não definido; nada a conferir."; exit 0; fi
+          ok=0
+          for i in 1 2 3; do
+            resposta=$(curl -s --max-time 20 "$SITE_URL/api/health" || true)
+            if echo "$resposta" | grep -q '"ok":true'; then ok=1; break; fi
+            echo "Tentativa $i falhou"; sleep 25
+          done
+          gh label create fora-do-ar --color b60205 --description "Aberta sozinha quando o site não responde" 2>/dev/null || true
+          aberta=$(gh issue list --label fora-do-ar --state open --json number -q '.[0].number')
+          agora=$(TZ=America/Sao_Paulo date '+%d/%m às %H:%M')
+          if [ "$ok" = 1 ]; then
+            echo "Site no ar."
+            if [ -n "$aberta" ]; then
+              gh issue comment "$aberta" --body "✅ O site voltou ($agora, horário de Brasília)."
+              gh issue close "$aberta" --reason completed
+            fi
+          else
+            echo "Site fora do ar."
+            if [ -z "$aberta" ]; then
+              gh issue create --label fora-do-ar --title "Site fora do ar" --body "⚠️ O EasyChurch não respondeu em $agora (horário de Brasília), 3 tentativas em ~1 minuto.
+
+          O que olhar: Vercel › Deployments (último deploy falhou?) e Logs; Neon (banco pausado ou fora do ar?).
+          Esta issue fecha sozinha quando o site voltar."
+            else
+              gh issue comment "$aberta" --body "Ainda fora do ar ($agora)."
+            fi
+            exit 1
+          fi
