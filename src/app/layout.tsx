@@ -8,6 +8,9 @@ const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["lati
 export const metadata: Metadata = {
   title: "EasyChurch",
   description: "Escalas, eventos e avisos da Igreja de Cristo",
+  // iPhone: "Adicionar à Tela de Início" abre como app, com o ícone da cruz.
+  appleWebApp: { capable: true, title: "EasyChurch", statusBarStyle: "default" },
+  icons: { icon: "/icone-192.png", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#f7f5f0" };
