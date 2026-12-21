@@ -97,7 +97,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
                     </span>
                     <span className="flex flex-col items-start gap-1">
                       <span className="text-[13px] text-suave">{mesCurto(d.data)} · domingo</span>
-                      <SeloStatus status={d.status} faltam={d.faltam} />
+                      <SeloStatus status={d.status} faltam={d.faltam} indisponiveis={d.indisponiveis} />
                     </span>
                   </Link>
                 </li>
@@ -132,7 +132,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
             </div>
             <span className="hidden text-xs font-bold text-suave lg:inline">Backup</span>
             <span className="lg:hidden">
-              <SeloStatus status={selecionado.status} faltam={selecionado.faltam} />
+              <SeloStatus status={selecionado.status} faltam={selecionado.faltam} indisponiveis={selecionado.indisponiveis} />
             </span>
           </div>
 
@@ -157,6 +157,11 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
                             {i > 0 && " e "}
                             {v.pessoa ?? <span className="text-vermelho">a definir</span>}
                             {v.visitante && <span className="ml-1 text-xs font-normal text-suave">(visitante)</span>}
+                            {v.indisponivel && (
+                              <span className="ml-1.5 rounded-full bg-vermelho-claro px-2 py-0.5 align-middle text-[11px] font-bold text-vermelho">
+                                não pode · trocar
+                              </span>
+                            )}
                           </span>
                         ))
                       )}
@@ -210,7 +215,16 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
   );
 }
 
-function SeloStatus({ status, faltam }: { status: StatusDomingo; faltam: number }) {
+function SeloStatus({ status, faltam, indisponiveis }: { status: StatusDomingo; faltam: number; indisponiveis: number }) {
+  // Alguém escalado marcou depois que não pode: o mais urgente.
+  if (indisponiveis > 0 && status !== "sem_culto") {
+    return (
+      <span className="flex flex-wrap gap-1">
+        <Selo tom="vermelho">{indisponiveis === 1 ? "1 pessoa não pode" : `${indisponiveis} não podem`}</Selo>
+        {status === "incompleta" && <Selo tom="vermelho">{faltam === 1 ? "Falta 1" : `Faltam ${faltam}`}</Selo>}
+      </span>
+    );
+  }
   switch (status) {
     case "completa":
       return <Selo tom="verde">Publicada</Selo>;

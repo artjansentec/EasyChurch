@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { adicionarIndisponibilidadeAction, removerIndisponibilidadeAction } from "@/actions/pessoas";
 import { formatarBR } from "@/domain/datas";
@@ -22,6 +23,8 @@ export function Indisponibilidades({ pessoaId, itens, hoje }: { pessoaId: number
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");
   const [erro, setErro] = useState<string | null>(null);
+  /** Vagas em que a pessoa já estava escalada nos dias que acabou de marcar. */
+  const [conflitos, setConflitos] = useState<{ escalacaoId: number; data: string; funcao: string }[]>([]);
   const [pendente, iniciar] = useTransition();
   const futuras = itens.filter((i) => i.fim >= hoje);
 
@@ -33,6 +36,30 @@ export function Indisponibilidades({ pessoaId, itens, hoje }: { pessoaId: number
           {aberto ? "Fechar" : "+ Adicionar"}
         </button>
       </div>
+
+      {conflitos.length > 0 && (
+        <div role="alert" className="mt-3 rounded-xl border border-vermelho/30 bg-vermelho-claro p-3 text-sm">
+          <p className="font-bold text-vermelho">Já estava escalado nesses dias:</p>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {conflitos.map((c) => (
+              <li key={c.escalacaoId} className="flex items-center justify-between gap-3">
+                <span>
+                  {formatarBR(c.data).slice(0, 5)} · {c.funcao}
+                </span>
+                <Link
+                  href={`/escala/trocar/${c.escalacaoId}`}
+                  className="rounded-lg bg-superficie px-3 py-1 text-xs font-bold text-dourado-texto"
+                >
+                  Trocar agora
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setConflitos([])} className="mt-2 text-xs text-suave underline">
+            Depois
+          </button>
+        </div>
+      )}
 
       {aberto && (
         <div className="mt-3 flex flex-col gap-2 border-t border-borda pt-3">
@@ -54,6 +81,7 @@ export function Indisponibilidades({ pessoaId, itens, hoje }: { pessoaId: number
                 setErro(null);
                 const r = await adicionarIndisponibilidadeAction({ pessoaId, inicio, fim: fim || undefined });
                 if (!r.ok) return setErro(r.erro);
+                setConflitos(r.dados.conflitos);
                 setInicio("");
                 setFim("");
                 setAberto(false);

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { ErroDeRegra } from "@/casos-de-uso/escala";
+import { ErroDeRegra, vagasDaPessoaNoPeriodo } from "@/casos-de-uso/escala";
 import * as repo from "@/db/repos/pessoas";
 import { exigirPermissao } from "@/lib/auth";
 import { executar, zData, zId } from "./resultado";
@@ -106,8 +106,10 @@ export async function adicionarIndisponibilidadeAction(input: {
     const fim = d.fim ?? d.inicio;
     if (fim < d.inicio) throw new ErroDeRegra("A data final é antes da inicial.");
     const id = await repo.adicionarIndisponibilidade(d.pessoaId, d.inicio, fim, d.motivoInterno);
+    // Já estava escalado nesses dias? Devolve as vagas para a tela oferecer a troca.
+    const conflitos = await vagasDaPessoaNoPeriodo(d.pessoaId, d.inicio, fim);
     refresh();
-    return { id };
+    return { id, conflitos };
   });
 }
 

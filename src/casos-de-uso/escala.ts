@@ -14,7 +14,8 @@ import { Regras, criarSorteio } from "@/domain/escala/candidatos";
 import { HistoricoCarga } from "@/domain/escala/carga";
 import { avaliarEdicao } from "@/domain/escala/editar";
 import { escolherBackup, gerarEscala } from "@/domain/escala/gerar";
-import { grupoDa } from "@/domain/escala/juntas";
+import { conflitosDeIndisponibilidade, indisponivelEm } from "@/domain/escala/conflitos";
+import { grupoDa, mapaSeguidoras } from "@/domain/escala/juntas";
 import { naPrincipal, opcoesDeTroca, seguidorasDe, substituir } from "@/domain/escala/substituir";
 import { textoAvisoSubstituto, textoEscala, textoEscalaDoMes } from "@/domain/mensagem/escala";
 import { OPCOES_PADRAO, type Alerta, type DataISO } from "@/domain/tipos";
@@ -81,6 +82,8 @@ export async function escalaDoDomingo(data: DataISO = proximoDomingo(hojeBrasili
         pessoa: nome(e.pessoaId),
         backup: nome(e.backupPessoaId),
         visitante: contexto.pessoas.some((p) => p.id === e.pessoaId && p.visitante),
+        /** A pessoa marcou depois que não pode nesse dia: precisa trocar. */
+        indisponivel: indisponivelEm(contexto.indisponibilidades, e.pessoaId, data),
         travada: e.travada,
         origem: e.origem,
       })),
@@ -192,12 +195,18 @@ export type StatusDomingo = "sem_culto" | "nao_gerada" | "incompleta" | "proximo
 export async function resumoDoMes(mes: string) {
   const inicio = primeiroDiaDoMes(`${mes}-01`);
   const fim = ultimoDiaDoMes(inicio);
-  const [funcoes, escalacoes, comCulto, marcados] = await Promise.all([
-    listarFuncoes(),
+  const [contexto, escalacoes, comCulto, marcados] = await Promise.all([
+    carregarContexto(),
     repo.listarEscalacoes(inicio, fim),
     repo.domingosComCulto(inicio, fim),
     repo.listarDomingosMarcados(inicio, fim),
   ]);
+  const funcoes = contexto.funcoes;
+  const conflitos = conflitosDeIndisponibilidade(
+    escalacoes,
+    contexto.indisponibilidades,
+    new Set(mapaSeguidoras(funcoes).keys()),
+  );
   const vagasPorDomingo = funcoes.reduce((t, f) => t + f.qtdPorDomingo, 0);
   const proximo = proximoDomingo(hojeBrasilia());
   return domingosEntre(inicio, fim).map((data) => {
@@ -211,7 +220,8 @@ export async function resumoDoMes(mes: string) {
     else if (faltam > 0) status = "incompleta";
     else if (data === proximo) status = "proximo";
     else status = "completa";
-    return { data, status, faltam, observacao: marcado?.observacao ?? null };
+    const indisponiveis = conflitos.filter((c) => c.data === data).length;
+    return { data, status, faltam, indisponiveis, observacao: marcado?.observacao ?? null };
   });
 }
 
@@ -308,3 +318,16 @@ export async function definirCulto(data: DataISO, temCulto: boolean, observacao?
 }
 
 export { listarFuncoes };
+
+/**
+ * Vagas futuras da pessoa num período (para avisar ao marcar uma data indisponível).
+ * A Oferta vem junto com a Ceia: aparece uma vez só, como "Ceia e Oferta".
+ */
+export async function vagasDaPessoaNoPeriodo(pessoaId: number, inicio: DataISO, fim: DataISO) {
+  const hoje = hojeBrasilia();
+  const [funcoes, escalados] = await Promise.all([listarFuncoes(), repo.escaladosComFuncao(inicio, fim, pessoaId)]);
+  const seguidoras = mapaSeguidoras(funcoes);
+  return escalados
+    .filter((e) => e.data >= hoje && !seguidoras.has(e.funcaoId))
+    .map((e) => ({ escalacaoId: e.id, data: e.data, funcao: grupoDa(funcoes, e.funcaoId)?.nome ?? e.funcao }));
+}
