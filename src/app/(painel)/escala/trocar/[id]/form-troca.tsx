@@ -26,8 +26,6 @@ export function FormTroca(props: {
   previsto: Opcao | null;
   outras: Opcao[];
   voltar: string;
-  /** Mensagem: dá para pôr alguém de fora, só com o nome. */
-  aceitaVisitante?: boolean;
 }) {
   const { previsto, outras, funcao, semanas } = props;
   const [escolhido, setEscolhido] = useState<number | null>(previsto?.pessoaId ?? outras[0]?.pessoaId ?? null);
@@ -120,28 +118,26 @@ export function FormTroca(props: {
       {erro && <p className="text-sm text-vermelho">{erro}</p>}
       <p className="text-center text-xs text-suave">O aviso não informa o motivo da falta.</p>
 
-      {props.aceitaVisitante && (
-        <form onSubmit={escalarVisitante} className="mt-4 flex flex-col gap-2 border-t border-borda pt-4">
-          <label htmlFor="visitante" className="text-sm font-bold">
-            Ou um visitante
-          </label>
-          <p className="text-xs text-suave">Alguém de fora que vem trazer a {funcao}. Não precisa cadastrar.</p>
-          <div className="flex gap-2">
-            <input
-              id="visitante"
-              value={visitante}
-              onChange={(e) => setVisitante(e.target.value)}
-              placeholder="Nome do visitante"
-              maxLength={60}
-              autoComplete="off"
-              className="min-w-0 flex-1 rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado"
-            />
-            <Botao variante="secundario" disabled={pendente || visitante.trim().length < 2}>
-              Escalar
-            </Botao>
-          </div>
-        </form>
-      )}
+      <form onSubmit={escalarVisitante} className="mt-4 flex flex-col gap-2 border-t border-borda pt-4">
+        <label htmlFor="visitante" className="text-sm font-bold">
+          Ou um visitante
+        </label>
+        <p className="text-xs text-suave">Alguém de fora que vai fazer {funcao}. Não precisa cadastrar.</p>
+        <div className="flex gap-2">
+          <input
+            id="visitante"
+            value={visitante}
+            onChange={(e) => setVisitante(e.target.value)}
+            placeholder="Nome do visitante"
+            maxLength={60}
+            autoComplete="off"
+            className="min-w-0 flex-1 rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado"
+          />
+          <Botao variante="secundario" disabled={pendente || visitante.trim().length < 2}>
+            Escalar
+          </Botao>
+        </div>
+      </form>
     </div>
   );
 }

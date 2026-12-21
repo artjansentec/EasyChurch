@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { dadosDaTroca, FUNCOES_COM_VISITANTE } from "@/casos-de-uso/escala";
+import { dadosDaTroca } from "@/casos-de-uso/escala";
 import { Carregando } from "@/components/ui";
 import { formatarBR } from "@/domain/datas";
 import { exigirLogin, temPermissao } from "@/lib/auth";
@@ -49,7 +49,6 @@ async function Conteudo({ params }: { params: PageProps<"/escala/trocar/[id]">["
             escalacaoId={escalacao.id!}
             temTitular={titular !== null}
             funcao={nomeFuncao}
-            aceitaVisitante={FUNCOES_COM_VISITANTE.includes(dados.funcao.slug)}
             semanas={dados.janelaSemanas}
             previsto={dados.previsto}
             outras={dados.outras}

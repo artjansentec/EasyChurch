@@ -263,25 +263,29 @@ export async function editarVaga(escalacaoId: number, pessoaId: number | null) {
   return { alertas };
 }
 
-/** Funções que aceitam visitante (quem vem de fora trazer a Mensagem). */
-export const FUNCOES_COM_VISITANTE = ["mensagem"];
-
-/** Põe um visitante na vaga (só Mensagem). A vaga trava; o backup continua o mesmo. */
+/**
+ * Põe um visitante (alguém de fora, só com o nome) em qualquer vaga.
+ * A vaga trava e o backup continua o mesmo. Na Ceia e Oferta, entra nas duas.
+ */
 export async function escalarVisitante(escalacaoId: number, nome: string) {
   const escalacao = await repo.buscarEscalacao(escalacaoId);
   if (!escalacao) throw new ErroDeRegra("Vaga não encontrada.");
   if (escalacao.data < hojeBrasilia()) throw new ErroDeRegra("Não dá para mudar um domingo que já passou.");
-  const funcao = (await listarFuncoes()).find((f) => f.id === escalacao.funcaoId);
-  if (!funcao || !FUNCOES_COM_VISITANTE.includes(funcao.slug)) {
-    throw new ErroDeRegra("Visitante só pode ser escalado na Mensagem.");
-  }
+  const [contexto, doDia] = await Promise.all([
+    carregarContexto(),
+    repo.listarEscalacoes(escalacao.data, escalacao.data),
+  ]);
+  const regras = new Regras(contexto, OPCOES_PADRAO);
+  const principal = naPrincipal(regras, escalacao, doDia);
   const pessoaId = await obterVisitante(nome);
-  await repo.atualizarEscalacao(escalacaoId, {
-    pessoaId,
-    backupPessoaId: escalacao.backupPessoaId === pessoaId ? null : escalacao.backupPessoaId,
-    origem: "manual",
-    travada: true,
-  });
+  for (const e of [principal, ...seguidorasDe(regras, principal, doDia)]) {
+    await repo.atualizarEscalacao(e.id!, {
+      pessoaId,
+      backupPessoaId: principal.backupPessoaId === pessoaId ? null : principal.backupPessoaId,
+      origem: "manual",
+      travada: true,
+    });
+  }
   return { pessoaId };
 }
 

@@ -34,7 +34,7 @@ Legenda: ✅ feito · 🔨 em andamento · ⏳ a fazer · 🙋 depende de você 
 - ✅ Ceia e Oferta sempre com a mesma pessoa (geração, falta, troca, edição e preferência numa linha só)
 - ✅ Cadastro de pessoa já com as preferências; ao salvar volta para a lista e o formulário novo vem vazio
 - ✅ Botão "Refazer este domingo" (mantém ou refaz as trocas feitas à mão)
-- ✅ Visitante na Mensagem (só o nome, sem cadastro)
+- ✅ Visitante em qualquer função (só o nome, sem cadastro)
 - 🙋 Definir os coordenadores e a permissão de cada um
 - ✅ "Trocar pessoa" no celular como gaveta que sobe de baixo (como no Figma)
 - ✅ `docs/ARQUITETURA.md` com as telas, o desenvolvimento local e a publicação

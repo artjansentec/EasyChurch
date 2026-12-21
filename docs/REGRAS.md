@@ -58,7 +58,7 @@ Para cada domingo e cada função, o sistema:
 A escala pode ser **editada à mão** depois de gerada.
 
 - **Refazer um domingo:** escolhe as pessoas de novo só naquele domingo. As trocas e edições feitas à mão ficam, a não ser que o coordenador marque para refazer também.
-- **Visitante na Mensagem:** dá para escalar alguém de fora só com o nome. O visitante não entra na geração automática nem na lista de Pessoas; se vier de novo, o mesmo nome é reaproveitado.
+- **Visitante:** em qualquer função, dá para escalar alguém de fora só com o nome (na Ceia e Oferta, entra nas duas). O visitante não entra na geração automática nem na lista de Pessoas; se vier de novo, o mesmo nome é reaproveitado.
 
 ### Combinações permitidas no mesmo domingo
 
