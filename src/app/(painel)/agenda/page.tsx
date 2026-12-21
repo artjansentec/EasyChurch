@@ -9,7 +9,8 @@ import { Banner } from "@/components/banner";
 import { BotaoLink, Cabecalho, Carregando, Cartao, classeBotao, cx, Rotulo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
 import { escaladosComFuncao } from "@/db/repos/escala";
-import { buscarEvento, listarEventos } from "@/db/repos/eventos";
+import { buscarEvento, contarDaSerie, listarEventos } from "@/db/repos/eventos";
+import { ehRepeticao, rotuloDaRepeticao } from "@/lib/repeticao";
 import { juntarNomes } from "@/domain/mensagem/escala";
 import {
   diasEntre,
@@ -89,6 +90,14 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
 
   const idEvento = Number(sp.evento);
   const selecionado = Number.isInteger(idEvento) && idEvento > 0 ? await buscarEvento(idEvento) : undefined;
+  // Evento que se repete: a regra ("Toda semana (sábado)") e quantas datas faltam, esta inclusive.
+  const serieDoSelecionado =
+    selecionado?.serieId && ehRepeticao(selecionado.repeticao)
+      ? {
+          rotulo: rotuloDaRepeticao(selecionado.repeticao, emBrasilia(selecionado.inicio).data),
+          restantes: await contarDaSerie(selecionado.serieId, selecionado.inicio),
+        }
+      : undefined;
   const novo = sp.novo === "1" && podeEditar;
   const editar = sp.editar === "1" && podeEditar && !!selecionado;
   const destaque = selecionado ?? proximosEventos[0];
@@ -125,6 +134,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
           descricao: selecionado.descricao ?? "",
           tipo: ehTipoEvento(selecionado.tipo) ? selecionado.tipo : "evento",
           ate: selecionado.ate ?? "",
+          serie: serieDoSelecionado,
         }}
         aoTerminar={`${base}&evento=${selecionado.id}`}
       />
@@ -154,6 +164,12 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
               : `${formatarBR(destaqueBR.data)} · ${horaCurta(destaqueBR.hora)}`}
           </dd>
         </div>
+        {destaque.serieId && ehRepeticao(destaque.repeticao) && (
+          <div>
+            <dt className="text-xs text-suave">Repete</dt>
+            <dd className="font-bold">↻ {rotuloDaRepeticao(destaque.repeticao, destaqueBR.data)}</dd>
+          </div>
+        )}
         {destaque.local && (
           <div>
             <dt className="text-xs text-suave">Local</dt>
@@ -353,7 +369,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                         <span className="truncate text-[9px] font-normal tracking-wide text-white/70 uppercase">
                           {chamadaDoEvento(e.tipo)}
                         </span>
-                        {e.titulo.replace(/^culto (de |do |da )?/i, "")} {horaCurta(e.hora)}
+                        {e.serieId && <span aria-label="repete">↻ </span>}{e.titulo.replace(/^culto (de |do |da )?/i, "")} {horaCurta(e.hora)}
                       </Link>
                     ) : (
                       // Continuação de um evento de vários dias.

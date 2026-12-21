@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { atualizarEventoAction, criarEventoAction, removerEventoAction } from "@/actions/eventos";
 import { type TipoEvento, rotuloDoTipo, TIPOS_EVENTO } from "@/lib/eventos";
+import { type Repeticao, REPETICOES, rotuloDaRepeticao } from "@/lib/repeticao";
 import { CampoData, CampoHora, Selecao } from "../campos";
 import { Botao, cx } from "../ui";
 
@@ -17,6 +18,11 @@ export interface EventoForm {
   tipo: TipoEvento;
   /** Último dia ("" = um dia só). */
   ate: string;
+  /** Novo evento: como repete ("" = não repete) e até quando ("" = por um ano). */
+  repetir?: Repeticao | "";
+  repetirAte?: string;
+  /** Editando uma data de uma série: a regra e quantas datas faltam (esta inclusive). */
+  serie?: { rotulo: string; restantes: number };
 }
 
 const campo = "w-full rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado";
@@ -41,6 +47,9 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
   }
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  /** Série: mudar só esta data ou esta e as próximas. */
+  const [escopo, setEscopo] = useState<"este" | "proximos">("este");
+  const repetir = d.repetir ?? "";
   const muda = (k: keyof EventoForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setD({ ...d, [k]: e.target.value });
 
@@ -50,7 +59,9 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
     if (!d.data || !d.hora) return setErro("Escolha a data e a hora.");
     iniciar(async () => {
       const dados = { titulo: d.titulo, data: d.data, hora: d.hora, local: d.local, descricao: d.descricao, tipo: d.tipo, ate: d.ate };
-      const r = d.id ? await atualizarEventoAction({ id: d.id, ...dados }) : await criarEventoAction(dados);
+      const r = d.id
+        ? await atualizarEventoAction({ id: d.id, escopo, ...dados })
+        : await criarEventoAction({ ...dados, repetir, repetirAte: repetir ? (d.repetirAte ?? "") : "" });
       if (!r.ok) return setErro(r.erro);
       router.push(aoTerminar);
     });
@@ -84,6 +95,32 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
           <CampoData rotulo="Último dia" value={d.ate} min={d.data} onChange={(ate) => setD({ ...d, ate })} />
         )}
         <CampoHora rotulo="Hora" value={d.hora} onChange={(hora) => setD({ ...d, hora })} required />
+        {!d.id && d.data && (
+          <Selecao
+            rotulo="Repetir"
+            value={repetir}
+            onChange={(v) => setD({ ...d, repetir: v as Repeticao | "" })}
+            opcoes={[
+              { value: "", label: "Não se repete" },
+              ...REPETICOES.map((r) => ({ value: r, label: rotuloDaRepeticao(r, d.data) })),
+            ]}
+          />
+        )}
+        {!d.id && repetir && (
+          <>
+            <CampoData
+              rotulo="Repetir até (vazio = por um ano)"
+              value={d.repetirAte ?? ""}
+              min={d.data}
+              onChange={(repetirAte) => setD({ ...d, repetirAte })}
+            />
+            {d.repetirAte && (
+              <button type="button" onClick={() => setD({ ...d, repetirAte: "" })} className="-mt-2 self-start text-xs text-suave underline">
+                Sem data final
+              </button>
+            )}
+          </>
+        )}
       </div>
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">
         Local
@@ -93,6 +130,19 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
         Descrição
         <textarea value={d.descricao} onChange={muda("descricao")} rows={3} className={campo} />
       </label>
+      {d.serie && (
+        <fieldset className="rounded-xl border border-borda p-3 text-sm">
+          <legend className="px-1 text-xs font-bold text-suave">↻ {d.serie.rotulo}</legend>
+          <label className="flex items-center gap-2 py-1">
+            <input type="radio" name="escopo" checked={escopo === "este"} onChange={() => setEscopo("este")} className="accent-[var(--dourado)]" />
+            Só esta data
+          </label>
+          <label className="flex items-center gap-2 py-1">
+            <input type="radio" name="escopo" checked={escopo === "proximos"} onChange={() => setEscopo("proximos")} className="accent-[var(--dourado)]" />
+            Esta e as próximas ({d.serie.restantes} {d.serie.restantes === 1 ? "data" : "datas"})
+          </label>
+        </fieldset>
+      )}
       <div className="mt-1 flex gap-3">
         <Botao className="flex-1" disabled={pendente}>
           {pendente ? "Salvando…" : d.id ? "Salvar" : "Criar evento"}
@@ -103,9 +153,11 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
             variante="secundario"
             disabled={pendente}
             onClick={() => {
-              if (!confirm("Apagar este evento?")) return;
+              const pergunta =
+                d.serie && escopo === "proximos" ? `Apagar esta data e as próximas (${d.serie.restantes})?` : "Apagar este evento?";
+              if (!confirm(pergunta)) return;
               iniciar(async () => {
-                const r = await removerEventoAction({ id: d.id! });
+                const r = await removerEventoAction({ id: d.id!, escopo });
                 if (!r.ok) return setErro(r.erro);
                 router.push(aoTerminar);
               });

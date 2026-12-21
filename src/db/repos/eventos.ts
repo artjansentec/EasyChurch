@@ -8,6 +8,8 @@ export interface DadosEvento {
   descricao?: string | null;
   tipo?: string | null;
   ate?: string | null;
+  serieId?: string | null;
+  repeticao?: string | null;
 }
 
 /** Eventos que acontecem em [de, ate): começam no período ou, se são de vários dias, ainda estão acontecendo. */
@@ -40,4 +42,33 @@ export async function atualizarEvento(id: number, dados: Partial<DadosEvento>) {
 
 export async function removerEvento(id: number) {
   await db().delete(s.eventos).where(eq(s.eventos.id, id));
+}
+
+/** Várias datas de uma vez (evento que se repete). */
+export async function criarEventos(lista: DadosEvento[]) {
+  if (lista.length === 0) return [];
+  const r = await db().insert(s.eventos).values(lista).returning({ id: s.eventos.id });
+  return r.map((e) => e.id);
+}
+
+/** Datas da série a partir de `desde` (inclusive), em ordem. */
+export async function eventosDaSerie(serieId: string, desde: Date) {
+  return db()
+    .select()
+    .from(s.eventos)
+    .where(and(eq(s.eventos.serieId, serieId), gte(s.eventos.inicio, desde)))
+    .orderBy(asc(s.eventos.inicio));
+}
+
+/** Quantas datas a série ainda tem de `desde` em diante. */
+export async function contarDaSerie(serieId: string, desde: Date) {
+  const [r] = await db()
+    .select({ n: sql<number>`count(*)::int` })
+    .from(s.eventos)
+    .where(and(eq(s.eventos.serieId, serieId), gte(s.eventos.inicio, desde)));
+  return r.n;
+}
+
+export async function removerDaSerie(serieId: string, desde: Date) {
+  await db().delete(s.eventos).where(and(eq(s.eventos.serieId, serieId), gte(s.eventos.inicio, desde)));
 }

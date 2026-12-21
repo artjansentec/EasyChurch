@@ -57,6 +57,13 @@
       "when": 1797879228347,
       "tag": "0007_evento_varios_dias",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797880100521,
+      "tag": "0008_evento_repete",
+      "breakpoints": true
     }
   ]
 }

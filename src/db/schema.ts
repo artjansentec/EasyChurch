@@ -145,8 +145,12 @@ export const eventos = pgTable("eventos", {
   tipo: text("tipo"),
   /** Fundo próprio do banner deste evento; sem ele, usa o fundo padrão dos eventos. */
   fundoId: integer("fundo_id").references((): AnyPgColumn => fundosBanner.id, { onDelete: "set null" }),
+  /** Eventos que se repetem: todas as datas da série têm o mesmo código (src/lib/repeticao.ts). */
+  serieId: text("serie_id"),
+  /** Regra da série ("semanal", "mensal-semana"…), só para mostrar. */
+  repeticao: text("repeticao"),
   criadoEm: criadoEm(),
-});
+}, (t) => [index("eventos_serie_idx").on(t.serieId)]);
 
 export const coordenadores = pgTable("coordenadores", {
   id: serial("id").primaryKey(),
