@@ -184,3 +184,13 @@ export const fundosBanner = pgTable("fundos_banner", {
   imagem: text("imagem").notNull(),
   criadoEm: criadoEm(),
 });
+
+/** Checklist de "Próximos avisos": quem marcou como enviado e quando (src/lib/avisos.ts). */
+export const avisosEnviados = pgTable("avisos_enviados", {
+  /** "escala:2027-01-10" ou "ev:12:7" (evento 12, 7 dias antes). */
+  chave: text("chave").primaryKey(),
+  coordenadorId: integer("coordenador_id").references(() => coordenadores.id, { onDelete: "set null" }),
+  /** Nome de quem marcou, para mostrar mesmo se o coordenador sair. */
+  nome: text("nome").notNull(),
+  enviadoEm: timestamp("enviado_em", { withTimezone: true }).notNull().defaultNow(),
+});

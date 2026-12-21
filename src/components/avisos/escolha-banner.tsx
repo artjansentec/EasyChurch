@@ -7,6 +7,7 @@ import { Selecao } from "../campos";
 export function irParaBanner(router: ReturnType<typeof useRouter>, banner: string) {
   const q = new URLSearchParams(window.location.search);
   q.set("banner", banner);
+  q.delete("lembrete"); // escolher pelo seletor mostra o aviso do evento, sem "faltam N dias"
   router.replace(`/avisos?${q}`, { scroll: false });
 }
 

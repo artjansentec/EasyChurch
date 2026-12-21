@@ -5,6 +5,9 @@ import { escalaDoDomingo } from "@/casos-de-uso/escala";
 import { fundosEmUso, listarFundos } from "@/casos-de-uso/fundos";
 import { Banner } from "@/components/banner";
 import { BotaoCompartilhar } from "@/components/avisos/compartilhar";
+import { MarcarEnviado } from "@/components/avisos/marcar-enviado";
+import { enviadosEntre } from "@/db/repos/avisos";
+import { chaveEscala, chaveLembrete, proximosAvisos, textoDoLembrete } from "@/lib/avisos";
 import { EscolhaBanner } from "@/components/avisos/escolha-banner";
 import { FundosBanner } from "@/components/fundos-banner";
 import { chamadaDoEvento, periodoDoEvento, quandoDoEvento, textoDoEvento } from "@/lib/eventos";
@@ -12,7 +15,7 @@ import { BotaoCopiar } from "@/components/escala/botoes";
 import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, cx, Selo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
 import { listarEventos } from "@/db/repos/eventos";
-import { diaPorExtenso, diasEntre, formatarBR, hojeBrasilia, mesPorExtenso, paraData, somarDias, somarMeses } from "@/domain/datas";
+import { diaPorExtenso, formatarBR, hojeBrasilia, mesPorExtenso, paraData, somarDias, somarMeses } from "@/domain/datas";
 import { exigirLogin, temPermissao } from "@/lib/auth";
 
 // A geração do fundo por IA (Server Action desta página) espera até 60 s pelo serviço grátis.
@@ -97,7 +100,7 @@ const horaBR = (d: Date) =>
 
 async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["searchParams"] }) {
   const usuario = await exigirLogin();
-  const { banner: pedido } = await searchParams;
+  const { banner: pedido, lembrete: pedidoLembrete } = await searchParams;
   const hoje = hojeBrasilia();
   const [escala, proximos, fundos, emUso] = await Promise.all([
     escalaDoDomingo(),
@@ -110,33 +113,31 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
   const limite = new Date(`${somarDias(hoje, 31)}T00:00:00-03:00`);
   const eventos = proximos.filter((e) => e.inicio < limite);
 
-  // Próximos avisos: a escala de domingo e os lembretes dos eventos (30, 14, 7, 1 dia antes e no dia).
-  const avisos = [
-    { data: hoje, texto: `Escala de domingo ${formatarBR(escala.data).slice(0, 5)}`, pronto: !!escala.texto },
-    ...eventos.flatMap((e) => {
-      const dia = diaBR(e.inicio);
-      return [...IGREJA.lembretesEvento, 0]
-        .map((n) => ({ n, data: somarDias(dia, -n) }))
-        .filter(({ data }) => data >= hoje)
-        .map(({ n, data }) => ({
-          data,
-          texto:
-            n === 0
-              ? `${e.titulo} · hoje às ${horaBR(e.inicio)}`
-              : n === 1
-                ? `${e.titulo} (amanhã)`
-                : `Lembrete: ${e.titulo} (${n} dias)`,
-          pronto: false,
-        }));
-    }),
-  ]
-    .sort((a, b) => a.data.localeCompare(b.data))
-    .slice(0, 6);
+  // Próximos avisos (checklist): a escala de domingo e os lembretes dos eventos (30, 14, 7, 1 dia antes e no dia).
+  const avisos = proximosAvisos({
+    hoje,
+    escala: { data: escala.data, pronto: !!escala.texto },
+    eventos: eventos.map((e) => ({ id: e.id, titulo: e.titulo, dia: diaBR(e.inicio), hora: horaBR(e.inicio) })),
+    lembretes: IGREJA.lembretesEvento,
+  }).slice(0, 8);
 
   // Banner mostrado: o da escala de domingo ou o de um evento (?banner=ev:ID).
   const idEvento = typeof pedido === "string" && pedido.startsWith("ev:") ? Number(pedido.slice(3)) : NaN;
   const evento = proximos.find((e) => e.id === idEvento);
   const fundoDoEvento = evento ? (evento.fundoId ?? emUso.evento) : null;
+  // Aberto pela lista de avisos: "faltam 7 dias" em cima do texto (?lembrete=7).
+  const lembrete =
+    evento && typeof pedidoLembrete === "string" && /^\d{1,3}$/.test(pedidoLembrete) ? Number(pedidoLembrete) : null;
+  // Chave do aviso aberto, para "Marcar como enviado" (o evento escolhido no seletor não é um aviso da lista).
+  const chaveAtual = evento ? (lembrete !== null ? chaveLembrete(evento.id, lembrete) : null) : chaveEscala(escala.data);
+  const enviados = await enviadosEntre([...new Set([...avisos.map((a) => a.chave), ...(chaveAtual ? [chaveAtual] : [])])]);
+  const quemEnviou = (chave: string) => {
+    const e = enviados.find((x) => x.chave === chave);
+    if (!e) return null;
+    const dia = diaBR(e.enviadoEm);
+    return `${e.nome} ${dia === hoje ? "" : `em ${formatarBR(dia).slice(0, 5)} `}às ${horaBR(e.enviadoEm)}`;
+  };
+  const podeMarcar = temPermissao(usuario, "escala");
   const banner = evento ? (
     <Banner
       grande
@@ -158,7 +159,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
   );
   const urlBanner = evento ? `/api/banner/evento/${evento.id}` : `/api/banner/escala/${escala.data}`;
   const nomeBanner = evento ? `evento-${evento.id}.png` : `escala-${escala.data}.png`;
-  const texto = evento
+  const textoEvento = evento
     ? textoDoEvento({
         titulo: evento.titulo,
         tipo: evento.tipo,
@@ -166,7 +167,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
         local: evento.local,
         descricao: evento.descricao,
       })
-    : escala.texto;
+    : null;
+  const texto = textoEvento ? (lembrete !== null ? textoDoLembrete(lembrete, textoEvento) : textoEvento) : escala.texto;
   const baixar = (
     <a href={urlBanner} download={nomeBanner} className={classeBotao("secundario")}>
       Baixar banner
@@ -219,6 +221,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
           )}
           {banner}
           <BotaoCompartilhar urlImagem={urlBanner} nomeArquivo={nomeBanner} texto={texto} />
+          {chaveAtual && texto && <MarcarEnviado chave={chaveAtual} enviado={quemEnviou(chaveAtual)} podeMarcar={podeMarcar} />}
           {temPermissao(usuario, "escala") && (
             <Cartao className="p-5">
               <FundosBanner
@@ -246,16 +249,36 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
             </pre>
           </Cartao>
 
-          <Cartao className="hidden p-5 lg:block">
+          <Cartao className="p-5">
             <h3 className="font-bold">Próximos avisos</h3>
+            <p className="mt-1 text-xs text-suave">Toque num aviso para abrir o banner e o texto. Depois de mandar, marque como enviado.</p>
             <ul className="mt-3">
-              {avisos.map((a, i) => (
-                <li key={i} className="flex items-center gap-4 border-b border-borda py-3 text-sm last:border-0">
-                  <span className="w-12 font-bold">{a.data === hoje ? "Hoje" : formatarBR(a.data).slice(0, 5)}</span>
-                  <span className="flex-1">{a.texto}</span>
-                  {a.pronto ? <Selo tom="verde">Pronto</Selo> : <Selo>{diasEntre(hoje, a.data) === 0 ? "Hoje" : "Agendado"}</Selo>}
-                </li>
-              ))}
+              {avisos.map((a) => {
+                const href =
+                  a.tipo === "escala" ? "/avisos?banner=escala" : `/avisos?banner=ev:${a.eventoId}&lembrete=${a.dias}`;
+                const aberto = a.chave === chaveAtual;
+                return (
+                  <li
+                    key={a.chave}
+                    className={cx(
+                      "-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border-b border-borda px-2 py-2.5 text-sm last:border-0",
+                      aberto && "bg-dourado-claro/60",
+                    )}
+                  >
+                    <span className="w-11 shrink-0 font-bold">{a.data === hoje ? "Hoje" : formatarBR(a.data).slice(0, 5)}</span>
+                    <Link href={href} scroll={false} aria-current={aberto ? "true" : undefined} className="min-w-0 flex-1 hover:underline">
+                      {a.texto}
+                    </Link>
+                    <span className="ml-14 flex basis-full justify-start sm:ml-0 sm:basis-auto">
+                      {a.tipo === "escala" && !a.pronto ? (
+                        <Selo>Não gerada</Selo>
+                      ) : (
+                        <MarcarEnviado chave={a.chave} enviado={quemEnviou(a.chave)} podeMarcar={podeMarcar} compacto />
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </Cartao>
         </div>

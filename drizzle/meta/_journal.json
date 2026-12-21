@@ -64,6 +64,13 @@
       "when": 1797880100521,
       "tag": "0008_evento_repete",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797880464842,
+      "tag": "0009_avisos_enviados",
+      "breakpoints": true
     }
   ]
 }
