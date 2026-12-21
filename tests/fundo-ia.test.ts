@@ -1,16 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { descricaoRecusada, erroDoServico, esperaDoServico, pedidoDoFundo, SUGESTOES_FUNDO, urlFundoIA } from "@/lib/fundo-ia";
+import { MAX_DESCRICAO, descricaoRecusada, erroDoServico, esperaDoServico, pedidoDoFundo, SUGESTOES_FUNDO, urlFundoIA } from "@/lib/fundo-ia";
 
 describe("fundo do banner por IA", () => {
   it("troca a sugestão pela descrição em inglês e não fala em pessoas", () => {
     const p = pedidoDoFundo("Natal");
-    expect(p).toContain(SUGESTOES_FUNDO.Natal);
-    expect(p).toMatch(/^serene landscape scenery/);
+    expect(p).toContain(`Scene: ${SUGESTOES_FUNDO.Natal}.`);
+    expect(p).toMatch(/^Background artwork for a Christian church/);
     expect(p).not.toMatch(/people|person|woman|man\b/i);
   });
 
   it("descrição livre vai como foi digitada", () => {
-    expect(pedidoDoFundo("  montanhas  ")).toContain("with montanhas,");
+    expect(pedidoDoFundo("  montanhas  ")).toContain("Scene: montanhas.");
+  });
+
+  it("o brief muda com a finalidade e sempre limita o escopo", () => {
+    const escala = pedidoDoFundo("montanhas", "escala");
+    const evento = pedidoDoFundo("montanhas", "evento");
+    expect(escala).toContain("Sunday worship");
+    expect(evento).toContain("community gathering");
+    for (const p of [escala, evento]) {
+      expect(p).toContain("Only landscapes, nature, sky, light");
+      expect(p).toContain("suitable for the whole family");
+    }
+  });
+
+  it("descrição no tamanho máximo ainda cabe no que a IA lê (~1.200 letras)", () => {
+    expect(pedidoDoFundo("a".repeat(MAX_DESCRICAO)).length).toBeLessThanOrEqual(1200);
+    expect(pedidoDoFundo("a".repeat(MAX_DESCRICAO + 300)).length).toBe(pedidoDoFundo("a".repeat(MAX_DESCRICAO)).length);
   });
 
   it("monta o endereço com tamanho do banner e semente", () => {

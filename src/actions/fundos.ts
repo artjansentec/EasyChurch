@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
 import * as fundos from "@/casos-de-uso/fundos";
 import { exigirPermissao } from "@/lib/auth";
-import { descricaoRecusada } from "@/lib/fundo-ia";
+import { descricaoRecusada, MAX_DESCRICAO } from "@/lib/fundo-ia";
 import { executar, zId } from "./resultado";
 
 // Server Actions dos fundos de banner.
@@ -13,21 +13,26 @@ import { executar, zId } from "./resultado";
 const zTipo = z.enum(["escala", "evento"]);
 
 /** Gera e guarda o fundo, mas não usa: o coordenador aprova na prévia antes de ir para o banner. */
-export async function gerarFundoIAAction(input: { descricao: string; semente: number }) {
+export async function gerarFundoIAAction(input: {
+  descricao: string;
+  semente: number;
+  finalidade: "escala" | "evento";
+}) {
   return executar(async () => {
     await exigirPermissao("escala");
-    const { descricao, semente } = z
+    const { descricao, semente, finalidade } = z
       .object({
         descricao: z
           .string()
           .trim()
           .min(3, "Descreva o fundo")
-          .max(200, "Descrição muito longa")
+          .max(MAX_DESCRICAO, `Descrição muito longa (até ${MAX_DESCRICAO} letras)`)
           .refine((d) => descricaoRecusada(d) === null, "O fundo é só paisagem, luz ou objetos: descreva sem pessoas ou figuras."),
         semente: z.number().int().min(0).max(1_000_000),
+        finalidade: zTipo,
       })
       .parse(input);
-    const r = await fundos.gerarFundoComIA(descricao, semente);
+    const r = await fundos.gerarFundoComIA(descricao, semente, finalidade);
     if (!r.pronto) return r;
     refresh();
     return r;

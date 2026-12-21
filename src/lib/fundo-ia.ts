@@ -39,21 +39,48 @@ export function descricaoRecusada(descricao: string): string | null {
   return achou ? "O fundo é só paisagem, luz ou objetos: descreva sem pessoas ou figuras." : null;
 }
 
-/** Pedido sempre de paisagem/natureza, para a IA não inventar figuras humanas. */
-export function pedidoDoFundo(descricao: string): string {
-  const tema = SUGESTOES_FUNDO[descricao.trim()] ?? descricao.trim();
-  return [
-    `serene landscape scenery with ${tema}`,
-    "nature, sky and light only, empty scene, still life photography",
-    "deep navy blue and warm gold tones, soft bokeh light",
-    "calm, wholesome, family friendly, full-bleed background, edge to edge, large empty space, high quality",
-  ].join(", ");
+export type FinalidadeFundo = "escala" | "evento";
+
+/** Tamanho máximo da descrição livre (o modelo grátis lê ~1.000 letras; o brief usa o resto). */
+export const MAX_DESCRICAO = 400;
+
+/**
+ * Brief fixo da igreja: toda imagem é pedida dentro desta direção, e a descrição do
+ * coordenador entra no meio ("Scene"). Escrito em inglês porque a IA entende melhor,
+ * sem palavras de negação (a IA costuma desenhar o que se diz para não desenhar).
+ */
+export const BRIEF_FUNDO: Record<FinalidadeFundo, { abertura: string; resumo: string }> = {
+  escala: {
+    abertura:
+      "Background artwork for a Christian church Sunday worship service. Reverent, peaceful, hopeful, simple and modest, suitable for the whole family.",
+    resumo: "Culto de domingo: reverente, calmo, cheio de esperança, simples.",
+  },
+  evento: {
+    abertura:
+      "Background artwork for a Christian church community gathering. Joyful, welcoming, warm and modest, suitable for the whole family.",
+    resumo: "Evento da igreja: alegre, acolhedor, caloroso, simples.",
+  },
+};
+
+const ESCOPO =
+  "Only landscapes, nature, sky, light, or simple still life objects such as an open Bible, a wooden cross, bread and a cup, candles, flowers or a small church building, in an empty peaceful setting.";
+const ESTILO =
+  "Soft cinematic photography, deep navy blue and warm gold palette, gentle glowing light, large calm empty area at the top, full-bleed edge to edge, high quality.";
+
+/** Resumo em português do que vai sempre junto com a descrição (mostrado na tela). */
+export const RESUMO_BRIEF =
+  "Sempre junto: imagem para igreja cristã, adequada para toda a família; só paisagem, natureza, céu, luz ou objetos simples (Bíblia, cruz de madeira, pão e cálice, velas, flores, igreja); tons azul-noite e dourado, espaço livre no alto para o texto.";
+
+/** Pedido completo: brief da igreja + a cena descrita pelo coordenador. */
+export function pedidoDoFundo(descricao: string, finalidade: FinalidadeFundo = "escala"): string {
+  const cena = (SUGESTOES_FUNDO[descricao.trim()] ?? descricao.trim()).slice(0, MAX_DESCRICAO);
+  return [BRIEF_FUNDO[finalidade].abertura, `Scene: ${cena}.`, ESCOPO, ESTILO].join(" ");
 }
 
-export function urlFundoIA(descricao: string, semente: number): string {
+export function urlFundoIA(descricao: string, semente: number, finalidade: FinalidadeFundo = "escala"): string {
   return (
     "https://image.pollinations.ai/prompt/" +
-    encodeURIComponent(pedidoDoFundo(descricao)) +
+    encodeURIComponent(pedidoDoFundo(descricao, finalidade)) +
     `?width=1080&height=1350&nologo=true&private=true&safe=true&seed=${semente}`
   );
 }

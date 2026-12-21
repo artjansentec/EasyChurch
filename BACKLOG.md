@@ -55,6 +55,8 @@ Decisão (18/12/2026): sem conta Google conectada e sem e-mail automático. O co
 - ✅ Banner da escala público: mostra só data e horário, sem nomes (dispensa link assinado)
 - ✅ Fundo do banner por IA grátis (Pollinations) ou imagem enviada; guardado no banco; um fundo para a escala e outro para os eventos
 - ✅ Fundo da IA só entra no banner depois de aprovado; filtro de conteúdo, pedido só de paisagem e descrições com pessoas recusadas
+- ✅ Brief fixo da igreja em todo pedido (culto ou evento), descrição de até 400 letras
+- ⏳ Talvez: traduzir a descrição para inglês antes de mandar (a IA entende melhor), sem custo
 
 ## Fase 4: bot do WhatsApp
 

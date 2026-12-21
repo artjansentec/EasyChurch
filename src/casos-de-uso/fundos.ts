@@ -2,6 +2,7 @@ import "server-only";
 import * as repo from "@/db/repos/fundos";
 import { gerarImagemIA, IaIndisponivel } from "@/integracoes/ia-imagem";
 import { prepararFundo } from "@/integracoes/imagem";
+import type { FinalidadeFundo } from "@/lib/fundo-ia";
 import { ErroDeRegra } from "./escala";
 
 // Fundos dos banners: gerados por IA grátis ou enviados pelo coordenador.
@@ -24,10 +25,14 @@ export type ResultadoIA = { pronto: true; id: number } | { pronto: false; motivo
  * Uma tentativa de pedir o fundo à IA grátis. Pronto: guarda (cortando a marca do serviço).
  * Serviço cheio ou lento: devolve quanto esperar, e a tela tenta de novo sozinha.
  */
-export async function gerarFundoComIA(descricao: string, semente: number): Promise<ResultadoIA> {
+export async function gerarFundoComIA(
+  descricao: string,
+  semente: number,
+  finalidade: FinalidadeFundo,
+): Promise<ResultadoIA> {
   let bruta: Buffer;
   try {
-    bruta = await gerarImagemIA(descricao, semente);
+    bruta = await gerarImagemIA(descricao, semente, finalidade);
   } catch (e) {
     if (e instanceof IaIndisponivel) return { pronto: false, motivo: e.message, esperaSeg: e.esperaSeg };
     throw e;

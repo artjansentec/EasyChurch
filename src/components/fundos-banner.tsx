@@ -8,7 +8,10 @@ import {
   usarFundoAction,
 } from "@/actions/fundos";
 import {
+  BRIEF_FUNDO,
   descricaoRecusada,
+  MAX_DESCRICAO,
+  RESUMO_BRIEF,
   PRAZO_TENTATIVAS_SEG,
   SUGESTOES_FUNDO,
   urlFundoIA,
@@ -27,6 +30,7 @@ export function FundosBanner({
   emUso: Record<Tipo, number | null>;
 }) {
   const [descricao, setDescricao] = useState("");
+  const [finalidade, setFinalidade] = useState<Tipo>("escala");
   const [pendente, iniciar] = useTransition();
   const [acao, setAcao] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -76,7 +80,11 @@ export function FundosBanner({
     ) {
       setFila((f) => ({ tentativa, restante: 0, motivo: f?.motivo ?? null }));
       // Queda de conexão ou servidor demorando: conta como "cheio" e tenta de novo.
-      const r = await gerarFundoIAAction({ descricao, semente }).catch(() => ({
+      const r = await gerarFundoIAAction({
+        descricao,
+        semente,
+        finalidade,
+      }).catch(() => ({
         ok: true as const,
         dados: {
           pronto: false as const,
@@ -100,7 +108,7 @@ export function FundosBanner({
           texto:
             "A IA grátis continua cheia. Tente mais tarde ou use o link abaixo.",
         });
-        setPlano(urlFundoIA(descricao, semente));
+        setPlano(urlFundoIA(descricao, semente, finalidade));
         break;
       }
       // Contagem regressiva na tela até a próxima tentativa.
@@ -147,6 +155,29 @@ export function FundosBanner({
       </div>
 
       <form onSubmit={gerar} className="flex flex-col gap-2">
+        <div
+          role="radiogroup"
+          aria-label="Fundo para"
+          className="flex gap-1 rounded-xl bg-fundo p-1 text-xs font-bold"
+        >
+          {(["escala", "evento"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={finalidade === t}
+              onClick={() => setFinalidade(t)}
+              className={cx(
+                "flex-1 rounded-lg px-3 py-2",
+                finalidade === t
+                  ? "bg-superficie text-texto shadow-sm"
+                  : "text-suave",
+              )}
+            >
+              {t === "escala" ? "Para a escala de domingo" : "Para um evento"}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {SUGESTOES.map((s) => (
             <button
@@ -164,19 +195,33 @@ export function FundosBanner({
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
-          <input
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            placeholder="Descreva o fundo"
-            maxLength={200}
-            aria-label="Descrição do fundo"
-            className="min-w-0 flex-1 rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado"
-          />
-          <Botao disabled={ocupado || descricao.trim().length < 3}>
-            {fila ? "Gerando…" : "Gerar com IA"}
-          </Botao>
+        <textarea
+          value={descricao}
+          onChange={(e) => setDescricao(e.target.value)}
+          placeholder="Descreva a cena. Ex.: campo de trigo ao entardecer, uma cruz de madeira simples ao longe, céu com nuvens douradas"
+          maxLength={MAX_DESCRICAO}
+          rows={3}
+          aria-label="Descrição do fundo"
+          className="w-full resize-none rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado"
+        />
+        <div className="flex items-start justify-between gap-3">
+          <details className="text-xs text-suave">
+            <summary className="cursor-pointer font-bold">
+              Direção da igreja (vai sempre junto)
+            </summary>
+            <p className="mt-1">{BRIEF_FUNDO[finalidade].resumo}</p>
+            <p className="mt-1">{RESUMO_BRIEF}</p>
+          </details>
+          <span className="shrink-0 text-[11px] text-suave">
+            {descricao.length}/{MAX_DESCRICAO}
+          </span>
         </div>
+        <Botao
+          className="self-end"
+          disabled={ocupado || descricao.trim().length < 3}
+        >
+          {fila ? "Gerando…" : "Gerar com IA"}
+        </Botao>
         {fila ? (
           <div
             role="status"
@@ -212,8 +257,8 @@ export function FundosBanner({
           </div>
         ) : (
           <p className="text-xs text-suave">
-            Descreva em poucas palavras: paisagem, luz, flores, uma data
-            especial. Grátis: 1 imagem a cada 45 segundos.
+            Dica: frases curtas e concretas funcionam melhor (a IA entende
+            inglês melhor que português). Grátis: 1 imagem a cada 45 segundos.
           </p>
         )}
       </form>
@@ -264,17 +309,21 @@ export function FundosBanner({
                     "usar",
                     async () => {
                       const r = await usarFundoAction({
-                        tipo: "escala",
+                        tipo: finalidade,
                         id: previa,
                       });
                       if (r.ok) setPrevia(null);
                       return r;
                     },
-                    "Fundo aprovado e usado no banner da escala.",
+                    finalidade === "escala"
+                      ? "Fundo aprovado e usado no banner da escala."
+                      : "Fundo aprovado e usado nos banners de eventos.",
                   )
                 }
               >
-                Usar na escala
+                {finalidade === "escala"
+                  ? "Usar na escala"
+                  : "Usar nos eventos"}
               </Botao>
               <Botao
                 variante="secundario"

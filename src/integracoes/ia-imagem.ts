@@ -1,5 +1,5 @@
 import "server-only";
-import { erroDoServico, esperaDoServico, urlFundoIA } from "@/lib/fundo-ia";
+import { erroDoServico, esperaDoServico, type FinalidadeFundo, urlFundoIA } from "@/lib/fundo-ia";
 
 // Pede o fundo à IA grátis (Pollinations) pelo servidor.
 // Pelo navegador o serviço exige verificação anti-robô, então o pedido sai daqui.
@@ -18,10 +18,14 @@ export class IaIndisponivel extends Error {
 }
 
 /** Uma tentativa só: quem chama decide se tenta de novo (a tela tenta sozinha, mostrando a espera). */
-export async function gerarImagemIA(descricao: string, semente: number): Promise<Buffer> {
+export async function gerarImagemIA(
+  descricao: string,
+  semente: number,
+  finalidade: FinalidadeFundo,
+): Promise<Buffer> {
   let r: Response;
   try {
-    r = await fetch(urlFundoIA(descricao, semente), { signal: AbortSignal.timeout(60_000), cache: "no-store" });
+    r = await fetch(urlFundoIA(descricao, semente, finalidade), { signal: AbortSignal.timeout(60_000), cache: "no-store" });
   } catch {
     throw new IaIndisponivel("A IA demorou demais para responder (muita gente usando).", 10);
   }
