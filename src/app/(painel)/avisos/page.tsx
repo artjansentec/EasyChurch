@@ -95,12 +95,16 @@ const horaBR = (d: Date) =>
 async function Conteudo() {
   const usuario = await exigirLogin();
   const hoje = hojeBrasilia();
-  const [escala, eventos, fundos, emUso] = await Promise.all([
+  const [escala, proximos, fundos, emUso] = await Promise.all([
     escalaDoDomingo(),
-    listarEventos(new Date(`${hoje}T00:00:00-03:00`), new Date(`${somarDias(hoje, 31)}T00:00:00-03:00`)),
+    // Eventos dos próximos 6 meses: dá para escolher o fundo de cada um com antecedência.
+    listarEventos(new Date(`${hoje}T00:00:00-03:00`), new Date(`${somarDias(hoje, 183)}T00:00:00-03:00`)),
     listarFundos(),
     fundosEmUso(),
   ]);
+
+  const limite = new Date(`${somarDias(hoje, 31)}T00:00:00-03:00`);
+  const eventos = proximos.filter((e) => e.inicio < limite);
 
   // Próximos avisos: a escala de domingo e os lembretes dos eventos (30, 14, 7, 1 dia antes e no dia).
   const avisos = [
@@ -167,7 +171,16 @@ async function Conteudo() {
           {banner}
           {temPermissao(usuario, "escala") && (
             <Cartao className="p-5">
-              <FundosBanner fundos={fundos} emUso={emUso} />
+              <FundosBanner
+                fundos={fundos}
+                emUso={emUso}
+                eventos={proximos.map((e) => ({
+                  id: e.id,
+                  titulo: e.titulo,
+                  data: formatarBR(diaBR(e.inicio)).slice(0, 5),
+                  fundoId: e.fundoId,
+                }))}
+              />
             </Cartao>
           )}
         </div>

@@ -93,6 +93,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
   const destaque = selecionado ?? proximosEventos[0];
   const destaqueBR = destaque ? emBrasilia(destaque.inicio) : null;
   const base = `/agenda?mes=${mes}`;
+  // Fundo próprio do evento, senão o padrão dos eventos.
+  const fundoDoDestaque = destaque?.fundoId ?? emUso.evento;
 
   // Lista do mês (celular): domingos com quem está escalado e os eventos.
   const listaMes = [
@@ -131,7 +133,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
           titulo={destaque.titulo}
           quando={`${formatarBR(destaqueBR.data).slice(0, 5)} às ${horaCurta(destaqueBR.hora)}`}
           rodape={IGREJA.nome}
-          fundoUrl={emUso.evento ? `/api/banner/fundo/${emUso.evento}` : null}
+          fundoUrl={fundoDoDestaque ? `/api/banner/fundo/${fundoDoDestaque}` : null}
         />
       </div>
       <dl className="mt-5 grid gap-3 text-sm">
@@ -202,7 +204,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
               titulo={destaque.titulo.split(" ").slice(2).join(" ") || destaque.titulo}
               quando={`${formatarBR(destaqueBR.data).slice(0, 5)} às ${horaCurta(destaqueBR.hora)}`}
               rodape={`Lembretes: ${IGREJA.lembretesEvento.join(" · ")} dia antes`}
-              fundoUrl={emUso.evento ? `/api/banner/fundo/${emUso.evento}` : null}
+              fundoUrl={fundoDoDestaque ? `/api/banner/fundo/${fundoDoDestaque}` : null}
             />
           </Link>
         )}

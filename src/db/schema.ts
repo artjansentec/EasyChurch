@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   date,
   index,
@@ -138,6 +139,8 @@ export const eventos = pgTable("eventos", {
   local: text("local"),
   descricao: text("descricao"),
   imagemUrl: text("imagem_url"),
+  /** Fundo próprio do banner deste evento; sem ele, usa o fundo padrão dos eventos. */
+  fundoId: integer("fundo_id").references((): AnyPgColumn => fundosBanner.id, { onDelete: "set null" }),
   criadoEm: criadoEm(),
 });
 

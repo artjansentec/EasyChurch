@@ -20,6 +20,17 @@ async function fonte(familia: string, peso: number, texto: string): Promise<Arra
 }
 
 /** Escurece o fundo atrás dos textos, para ler bem com qualquer imagem. */
+/**
+ * Tamanho do título para caber na largura (880 px úteis): palavras compridas como
+ * "Acampamento" ou "Evangelização" não podem passar da borda; títulos longos diminuem.
+ */
+export function tamanhoTitulo(titulo: string): number {
+  const maior = Math.max(...titulo.split(/\s+/).map((p) => p.length), 1);
+  const porPalavra = Math.floor(880 / (maior * 0.62));
+  const porTotal = titulo.length > 40 ? 96 : titulo.length > 24 ? 120 : 150;
+  return Math.max(64, Math.min(150, porPalavra, porTotal));
+}
+
 export const VEU_FUNDO =
   "linear-gradient(180deg, rgba(31,36,51,0.88) 0%, rgba(31,36,51,0.55) 40%, rgba(31,36,51,0.35) 65%, rgba(31,36,51,0.9) 100%)";
 
@@ -82,7 +93,7 @@ export async function imagemBanner(args: {
           style={{
             marginTop: 28,
             fontFamily: "Playfair Display",
-            fontSize: 150,
+            fontSize: tamanhoTitulo(titulo),
             lineHeight: 1.05,
             fontWeight: 700,
             textShadow: fundo ? "0 4px 24px rgba(0,0,0,0.45)" : "none",

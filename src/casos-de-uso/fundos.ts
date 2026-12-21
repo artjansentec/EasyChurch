@@ -14,7 +14,10 @@ export const TAMANHO_MAXIMO = 4 * 1024 * 1024;
 
 async function guardar(descricao: string, origem: "ia" | "envio", imagem: string) {
   const id = await repo.salvarFundo({ descricao, origem, imagem });
-  const emUso = Object.values(await repo.fundosEmUso()).filter((x): x is number => x !== null);
+  const emUso = [
+    ...Object.values(await repo.fundosEmUso()).filter((x): x is number => x !== null),
+    ...(await repo.fundosDeEventos()),
+  ];
   await repo.limparFundosAntigos(MAXIMO_GUARDADOS, emUso);
   return id;
 }
@@ -57,4 +60,13 @@ export async function enviarFundo(arquivo: File, origem: "ia" | "envio", descric
   return { id: await guardar(nome, origem, imagem) };
 }
 
-export const { listarFundos, fundosEmUso, definirFundo, apagarFundo, imagemEmUso, imagemDoFundo } = repo;
+export const {
+  listarFundos,
+  fundosEmUso,
+  definirFundo,
+  definirFundoDoEvento,
+  apagarFundo,
+  imagemEmUso,
+  imagemDoFundo,
+  imagemDoEvento,
+} = repo;

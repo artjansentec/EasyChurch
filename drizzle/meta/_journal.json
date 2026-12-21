@@ -36,6 +36,13 @@
       "when": 1797857038093,
       "tag": "0004_fundos_banner",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797873802275,
+      "tag": "0005_fundo_por_evento",
+      "breakpoints": true
     }
   ]
 }

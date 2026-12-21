@@ -5,18 +5,19 @@ import { z } from "zod";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
 import * as fundos from "@/casos-de-uso/fundos";
 import { exigirPermissao } from "@/lib/auth";
-import { descricaoRecusada, MAX_DESCRICAO } from "@/lib/fundo-ia";
+import { descricaoRecusada, type FinalidadeFundo, MAX_DESCRICAO, OCASIOES } from "@/lib/fundo-ia";
 import { executar, zId } from "./resultado";
 
 // Server Actions dos fundos de banner.
 
 const zTipo = z.enum(["escala", "evento"]);
+const zOcasiao = z.enum(Object.keys(OCASIOES) as [FinalidadeFundo, ...FinalidadeFundo[]]);
 
 /** Gera e guarda o fundo, mas não usa: o coordenador aprova na prévia antes de ir para o banner. */
 export async function gerarFundoIAAction(input: {
   descricao: string;
   semente: number;
-  finalidade: "escala" | "evento";
+  finalidade: FinalidadeFundo;
 }) {
   return executar(async () => {
     await exigirPermissao("escala");
@@ -29,7 +30,7 @@ export async function gerarFundoIAAction(input: {
           .max(MAX_DESCRICAO, `Descrição muito longa (até ${MAX_DESCRICAO} letras)`)
           .refine((d) => descricaoRecusada(d) === null, "Fora do escopo da igreja: use paisagem, símbolos cristãos ou bonequinhos."),
         semente: z.number().int().min(0).max(1_000_000),
-        finalidade: zTipo,
+        finalidade: zOcasiao,
       })
       .parse(input);
     const r = await fundos.gerarFundoComIA(descricao, semente, finalidade);
@@ -67,6 +68,16 @@ export async function usarFundoAction(input: { tipo: "escala" | "evento"; id: nu
     await exigirPermissao("escala");
     const { tipo, id } = z.object({ tipo: zTipo, id: zId.nullable() }).parse(input);
     await fundos.definirFundo(tipo, id);
+    refresh();
+  });
+}
+
+/** Fundo próprio de um evento (id null = volta ao padrão dos eventos). */
+export async function usarFundoNoEventoAction(input: { eventoId: number; id: number | null }) {
+  return executar(async () => {
+    await exigirPermissao("escala");
+    const { eventoId, id } = z.object({ eventoId: zId, id: zId.nullable() }).parse(input);
+    await fundos.definirFundoDoEvento(eventoId, id);
     refresh();
   });
 }

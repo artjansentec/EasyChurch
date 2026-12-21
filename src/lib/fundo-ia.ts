@@ -67,28 +67,125 @@ export function pedePessoas(descricao: string): boolean {
   return contem(palavrasDe(descricao), PESSOAS);
 }
 
-export type FinalidadeFundo = "escala" | "evento";
+/** Para que é o fundo: cada ocasião tem o seu tom (brief) e as suas sugestões. */
+export type FinalidadeFundo =
+  | "culto"
+  | "culto-familia"
+  | "acampamento"
+  | "viagem"
+  | "jovens"
+  | "bazar"
+  | "evangelizacao"
+  | "evento";
 
 /** Tamanho máximo da descrição livre (o modelo grátis lê ~1.000 letras; o brief usa o resto). */
 export const MAX_DESCRICAO = 400;
 
+interface Ocasiao {
+  rotulo: string;
+  /** Banner onde o fundo costuma ir: o da escala de domingo ou o dos eventos. */
+  banner: "escala" | "evento";
+  /** Abertura do brief, em inglês, sem palavras de negação. */
+  abertura: string;
+  /** O mesmo tom, em português, para mostrar na tela. */
+  resumo: string;
+  /** Sugestões próprias da ocasião: rótulo na tela → cena em inglês. */
+  sugestoes: Record<string, string>;
+}
+
+const FAMILIA = "suitable for the whole family";
+
 /**
- * Brief fixo da igreja: toda imagem é pedida dentro desta direção, e a descrição do
- * coordenador entra no meio ("Scene"). Escrito em inglês porque a IA entende melhor,
- * sem palavras de negação (a IA costuma desenhar o que se diz para não desenhar).
+ * Brief fixo da igreja por ocasião: toda imagem é pedida dentro desta direção, e a
+ * descrição do coordenador entra no meio ("Scene"). Escrito em inglês porque a IA
+ * entende melhor, sem palavras de negação (a IA costuma desenhar o que se diz para não desenhar).
  */
-export const BRIEF_FUNDO: Record<FinalidadeFundo, { abertura: string; resumo: string }> = {
-  escala: {
-    abertura:
-      "Background artwork for a Christian church Sunday worship service. Reverent, peaceful, hopeful, simple and modest, suitable for the whole family.",
+export const OCASIOES: Record<FinalidadeFundo, Ocasiao> = {
+  culto: {
+    rotulo: "Culto de domingo (escala)",
+    banner: "escala",
+    abertura: `Background artwork for a Christian church Sunday worship service. Reverent, peaceful, hopeful, simple and modest, ${FAMILIA}.`,
     resumo: "Culto de domingo: reverente, calmo, cheio de esperança, simples.",
+    sugestoes: {},
+  },
+  "culto-familia": {
+    rotulo: "Culto da família",
+    banner: "evento",
+    abertura: `Background artwork for a Christian church family worship service. Warm, tender, joyful and modest, celebrating families of all ages, ${FAMILIA}.`,
+    resumo: "Culto da família: caloroso, carinhoso, alegre, famílias de todas as idades.",
+    sugestoes: {
+      "Família de bonequinhos": "a happy cartoon family of parents, grandparents and children holding hands in front of a small church",
+      "Casa e Bíblia": "a cozy home table with an open Bible, a warm lamp and a vase of flowers",
+    },
+  },
+  acampamento: {
+    rotulo: "Acampamento",
+    banner: "evento",
+    abertura: `Background artwork for a Christian church camp retreat in nature. Adventurous, joyful, fresh and peaceful outdoor feeling, modest, ${FAMILIA}.`,
+    resumo: "Acampamento: natureza, aventura, alegria, ar livre.",
+    sugestoes: {
+      "Barracas e fogueira": "camping tents by a lake at dusk with a warm campfire and pine trees",
+      "Bonequinhos acampando": "happy cartoon figures around a campfire next to tents under a starry sky",
+      "Trilha na montanha": "a forest trail leading to mountains at sunrise",
+    },
+  },
+  viagem: {
+    rotulo: "Viagem",
+    banner: "evento",
+    abertura: `Background artwork for a Christian church group trip. Cheerful and hopeful sense of journey and fellowship, modest, ${FAMILIA}.`,
+    resumo: "Viagem: caminho, companheirismo, alegria de ir juntos.",
+    sugestoes: {
+      "Ônibus na estrada": "a friendly bus driving on a winding country road through green hills at sunrise",
+      "Estrada ao pôr do sol": "an open road stretching to the horizon under a golden sunset",
+      "Bonequinhos na viagem": "happy cartoon figures waving from the windows of a small bus on a country road",
+    },
+  },
+  jovens: {
+    rotulo: "Liga de jovens",
+    banner: "evento",
+    abertura: "Background artwork for a Christian church youth group meeting. Vibrant, energetic, modern, joyful and modest.",
+    resumo: "Liga de jovens: vibrante, moderno, cheio de energia e alegria.",
+    sugestoes: {
+      "Música e luzes": "a guitar, a microphone and music notes with colorful stage lights",
+      "Bonequinhos jovens": "happy cartoon teenagers playing guitar and singing together, music notes around them",
+      "Esporte": "a soccer ball and a volleyball on green grass in bright afternoon light",
+    },
+  },
+  bazar: {
+    rotulo: "Bazar",
+    banner: "evento",
+    abertura: `Background artwork for a Christian church charity bazaar. Colorful, welcoming, cozy community market feeling, modest, ${FAMILIA}.`,
+    resumo: "Bazar: colorido, acolhedor, clima de feirinha da comunidade.",
+    sugestoes: {
+      "Mesas do bazar": "market tables with folded clothes, books, toys and handmade crafts under colorful bunting flags",
+      "Bonequinhos no bazar": "happy cartoon figures shopping at cheerful market stalls with bunting flags",
+      "Bolos e doces": "homemade cakes and sweets on a table with a checkered tablecloth",
+    },
+  },
+  evangelizacao: {
+    rotulo: "Evangelização",
+    banner: "evento",
+    abertura: "Background artwork for a Christian church evangelism outreach. Bright, hopeful and inviting, the good news shining like light, modest, suitable for everyone.",
+    resumo: "Evangelização: luz, esperança, convite, boas-novas para todos.",
+    sugestoes: {
+      "Luz sobre a cidade": "warm sunlight breaking through clouds over a city at dawn",
+      "Bíblia e caminho": "an open Bible on a bench beside a path leading toward a bright horizon",
+      "Bonequinhos convidando": "happy cartoon figures handing out small cards with hearts on a sunny town square",
+    },
   },
   evento: {
-    abertura:
-      "Background artwork for a Christian church community gathering. Joyful, welcoming, warm and modest, suitable for the whole family.",
+    rotulo: "Outro evento da igreja",
+    banner: "evento",
+    abertura: `Background artwork for a Christian church community gathering. Joyful, welcoming, warm and modest, ${FAMILIA}.`,
     resumo: "Evento da igreja: alegre, acolhedor, caloroso, simples.",
+    sugestoes: {},
   },
 };
+
+/** Sugestões da ocasião primeiro, depois as gerais. */
+export function sugestoesDa(finalidade: FinalidadeFundo): Record<string, string> {
+  return { ...OCASIOES[finalidade].sugestoes, ...SUGESTOES_FUNDO };
+}
 
 const SIMBOLOS =
   "Protestant Christian symbols such as an open Bible, a plain empty wooden cross, a white dove, bread and a cup, a fish symbol, candles, light rays or a small simple church building";
@@ -105,18 +202,18 @@ export const RESUMO_BRIEF =
   "Sempre junto: imagem para igreja cristã protestante, adequada para toda a família; paisagem, natureza, céu, luz ou símbolos (Bíblia aberta, cruz vazia, pomba, pão e cálice, peixe, velas, igreja). Pessoas só como bonequinhos felizes de desenho infantil, bem vestidos e pequenos. Tons azul-noite e dourado, espaço livre no alto para o texto.";
 
 /** Pedido completo: brief da igreja + a cena descrita pelo coordenador. */
-export function pedidoDoFundo(descricao: string, finalidade: FinalidadeFundo = "escala"): string {
-  const cena = (SUGESTOES_FUNDO[descricao.trim()] ?? descricao.trim()).slice(0, MAX_DESCRICAO);
+export function pedidoDoFundo(descricao: string, finalidade: FinalidadeFundo = "culto"): string {
+  const cena = (sugestoesDa(finalidade)[descricao.trim()] ?? descricao.trim()).slice(0, MAX_DESCRICAO);
   const bonequinhos = pedePessoas(descricao) || pedePessoas(cena);
   return [
-    BRIEF_FUNDO[finalidade].abertura,
+    OCASIOES[finalidade].abertura,
     `Scene: ${cena}.`,
     bonequinhos ? ESCOPO_BONEQUINHOS : ESCOPO,
     bonequinhos ? ESTILO_BONEQUINHOS : ESTILO,
   ].join(" ");
 }
 
-export function urlFundoIA(descricao: string, semente: number, finalidade: FinalidadeFundo = "escala"): string {
+export function urlFundoIA(descricao: string, semente: number, finalidade: FinalidadeFundo = "culto"): string {
   return (
     "https://image.pollinations.ai/prompt/" +
     encodeURIComponent(pedidoDoFundo(descricao, finalidade)) +

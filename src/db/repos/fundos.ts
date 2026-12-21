@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, notInArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, notInArray } from "drizzle-orm";
 import { db, schema as s } from "../client";
 
 export type TipoBanner = "escala" | "evento";
@@ -55,6 +55,29 @@ export async function definirFundo(tipo: TipoBanner, id: number | null) {
 export async function imagemEmUso(tipo: TipoBanner): Promise<string | null> {
   const id = (await fundosEmUso())[tipo];
   return id ? ((await imagemDoFundo(id)) ?? null) : null;
+}
+
+/** Fundos escolhidos para eventos que ainda não passaram (uma semana de folga). */
+export async function fundosDeEventos(): Promise<number[]> {
+  const linhas = await db()
+    .selectDistinct({ id: s.eventos.fundoId })
+    .from(s.eventos)
+    .where(and(isNotNull(s.eventos.fundoId), gte(s.eventos.inicio, new Date(Date.now() - 7 * 86_400_000))));
+  return linhas.map((l) => l.id).filter((x): x is number => x !== null);
+}
+
+/** Fundo próprio do evento (null = volta a usar o padrão dos eventos). */
+export async function definirFundoDoEvento(eventoId: number, id: number | null) {
+  await db().update(s.eventos).set({ fundoId: id }).where(eq(s.eventos.id, eventoId));
+}
+
+/** Imagem do banner de um evento: o fundo dele, senão o padrão dos eventos. */
+export async function imagemDoEvento(fundoId: number | null): Promise<string | null> {
+  if (fundoId) {
+    const propria = await imagemDoFundo(fundoId);
+    if (propria) return propria;
+  }
+  return imagemEmUso("evento");
 }
 
 /** Guarda só os `maximo` mais novos, sem apagar os que estão em uso. */

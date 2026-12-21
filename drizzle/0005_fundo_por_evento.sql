@@ -1,0 +1,2 @@
+ALTER TABLE "eventos" ADD COLUMN "fundo_id" integer;--> statement-breakpoint
+ALTER TABLE "eventos" ADD CONSTRAINT "eventos_fundo_id_fundos_banner_id_fk" FOREIGN KEY ("fundo_id") REFERENCES "public"."fundos_banner"("id") ON DELETE set null ON UPDATE no action;

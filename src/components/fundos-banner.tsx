@@ -6,31 +6,61 @@ import {
   enviarFundoAction,
   gerarFundoIAAction,
   usarFundoAction,
+  usarFundoNoEventoAction,
 } from "@/actions/fundos";
 import {
-  BRIEF_FUNDO,
   descricaoRecusada,
+  type FinalidadeFundo,
   MAX_DESCRICAO,
+  OCASIOES,
   RESUMO_BRIEF,
   PRAZO_TENTATIVAS_SEG,
-  SUGESTOES_FUNDO,
+  sugestoesDa,
   urlFundoIA,
 } from "@/lib/fundo-ia";
 import { Botao, classeBotao, cx } from "./ui";
 
 type Tipo = "escala" | "evento";
 const ROTULO: Record<Tipo, string> = { escala: "Escala", evento: "Eventos" };
-const SUGESTOES = Object.keys(SUGESTOES_FUNDO);
+const ORDEM_OCASIOES = Object.keys(OCASIOES) as FinalidadeFundo[];
+
+interface EventoProximo {
+  id: number;
+  titulo: string;
+  /** dd/mm */
+  data: string;
+  fundoId: number | null;
+}
+
+/** Onde usar o fundo aprovado: banner da escala, padrão dos eventos ou um evento só. */
+type Destino = Tipo | `ev:${number}`;
+
+/** Destino sugerido: evento cujo título lembra a ocasião, senão o banner da ocasião. */
+function destinoSugerido(f: FinalidadeFundo, eventos: EventoProximo[]): Destino {
+  const o = OCASIOES[f];
+  if (o.banner === "escala") return "escala";
+  const chave = o.rotulo.toLowerCase().split(" ")[0].normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 6);
+  const ev =
+    f !== "evento" &&
+    eventos.find((e) =>
+      e.titulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(chave),
+    );
+  return ev ? `ev:${ev.id}` : "evento";
+}
 
 export function FundosBanner({
   fundos,
   emUso,
+  eventos,
 }: {
   fundos: { id: number; descricao: string; origem: "ia" | "envio" }[];
   emUso: Record<Tipo, number | null>;
+  eventos: EventoProximo[];
 }) {
   const [descricao, setDescricao] = useState("");
-  const [finalidade, setFinalidade] = useState<Tipo>("escala");
+  const [finalidade, setFinalidade] = useState<FinalidadeFundo>("culto");
+  const [destino, setDestino] = useState<Destino>("escala");
+  const sugestoes = Object.keys(sugestoesDa(finalidade));
   const [pendente, iniciar] = useTransition();
   const [acao, setAcao] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -98,6 +128,7 @@ export function FundosBanner({
         break;
       }
       if (r.dados.pronto) {
+        setDestino(destinoSugerido(finalidade, eventos));
         setPrevia(r.dados.id);
         break;
       }
@@ -155,31 +186,27 @@ export function FundosBanner({
       </div>
 
       <form onSubmit={gerar} className="flex flex-col gap-2">
-        <div
-          role="radiogroup"
-          aria-label="Fundo para"
-          className="flex gap-1 rounded-xl bg-fundo p-1 text-xs font-bold"
-        >
-          {(["escala", "evento"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="radio"
-              aria-checked={finalidade === t}
-              onClick={() => setFinalidade(t)}
-              className={cx(
-                "flex-1 rounded-lg px-3 py-2",
-                finalidade === t
-                  ? "bg-superficie text-texto shadow-sm"
-                  : "text-suave",
-              )}
-            >
-              {t === "escala" ? "Para a escala de domingo" : "Para um evento"}
-            </button>
-          ))}
-        </div>
+        <label className="flex flex-col gap-1 text-xs font-bold text-suave">
+          Para que é o fundo?
+          <select
+            value={finalidade}
+            onChange={(e) => {
+              const f = e.target.value as FinalidadeFundo;
+              setFinalidade(f);
+              // Sugestão da ocasião anterior não vale para a nova.
+              if (descricao in sugestoesDa(finalidade)) setDescricao("");
+            }}
+            className="rounded-xl border border-borda bg-superficie px-3 py-2.5 text-sm font-normal text-texto outline-none focus:border-dourado"
+          >
+            {ORDEM_OCASIOES.map((o) => (
+              <option key={o} value={o}>
+                {OCASIOES[o].rotulo}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="flex flex-wrap gap-1.5">
-          {SUGESTOES.map((s) => (
+          {sugestoes.map((s) => (
             <button
               key={s}
               type="button"
@@ -209,7 +236,7 @@ export function FundosBanner({
             <summary className="cursor-pointer font-bold">
               Direção da igreja (vai sempre junto)
             </summary>
-            <p className="mt-1">{BRIEF_FUNDO[finalidade].resumo}</p>
+            <p className="mt-1">{OCASIOES[finalidade].resumo}</p>
             <p className="mt-1">{RESUMO_BRIEF}</p>
           </details>
           <span className="shrink-0 text-[11px] text-suave">
@@ -302,6 +329,20 @@ export function FundosBanner({
               descarte.
             </p>
             <div className="mt-auto flex flex-wrap gap-2">
+              <select
+                value={destino}
+                onChange={(e) => setDestino(e.target.value as Destino)}
+                aria-label="Onde usar o fundo"
+                className="w-full rounded-lg border border-borda bg-superficie px-2 py-2 text-xs"
+              >
+                <option value="escala">Banner da escala de domingo</option>
+                <option value="evento">Todos os eventos (fundo padrão)</option>
+                {eventos.map((e) => (
+                  <option key={e.id} value={`ev:${e.id}`}>
+                    Só no evento: {e.titulo} ({e.data})
+                  </option>
+                ))}
+              </select>
               <Botao
                 className="px-3 py-2 text-xs"
                 disabled={ocupado}
@@ -309,22 +350,27 @@ export function FundosBanner({
                   rodar(
                     "usar",
                     async () => {
-                      const r = await usarFundoAction({
-                        tipo: finalidade,
-                        id: previa,
-                      });
+                      const r = destino.startsWith("ev:")
+                        ? await usarFundoNoEventoAction({
+                            eventoId: Number(destino.slice(3)),
+                            id: previa,
+                          })
+                        : await usarFundoAction({
+                            tipo: destino as Tipo,
+                            id: previa,
+                          });
                       if (r.ok) setPrevia(null);
                       return r;
                     },
-                    finalidade === "escala"
+                    destino === "escala"
                       ? "Fundo aprovado e usado no banner da escala."
-                      : "Fundo aprovado e usado nos banners de eventos.",
+                      : destino === "evento"
+                        ? "Fundo aprovado e usado como padrão dos eventos."
+                        : `Fundo aprovado e usado no evento ${eventos.find((e) => `ev:${e.id}` === destino)?.titulo ?? ""}.`,
                   )
                 }
               >
-                {finalidade === "escala"
-                  ? "Usar na escala"
-                  : "Usar nos eventos"}
+                Usar
               </Botao>
               <Botao
                 variante="secundario"
@@ -374,9 +420,12 @@ export function FundosBanner({
       {fundos.length > 0 && (
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {fundos.map((f) => {
-            const usos = (Object.keys(ROTULO) as Tipo[]).filter(
-              (t) => emUso[t] === f.id,
-            );
+            const usos = [
+              ...(Object.keys(ROTULO) as Tipo[])
+                .filter((t) => emUso[t] === f.id)
+                .map((t) => ROTULO[t]),
+              ...eventos.filter((e) => e.fundoId === f.id).map((e) => e.titulo),
+            ];
             return (
               <li key={f.id} className="flex flex-col gap-1.5">
                 <div
@@ -393,8 +442,8 @@ export function FundosBanner({
                     className="aspect-[4/5] w-full object-cover"
                   />
                   {usos.length > 0 && (
-                    <span className="absolute top-1 left-1 rounded-full bg-dourado px-2 py-0.5 text-[10px] font-bold text-white">
-                      {usos.map((t) => ROTULO[t]).join(" · ")}
+                    <span className="absolute top-1 left-1 max-w-[calc(100%-2.5rem)] truncate rounded-full bg-dourado px-2 py-0.5 text-[10px] font-bold text-white">
+                      {usos.join(" · ")}
                     </span>
                   )}
                   <button
@@ -446,6 +495,32 @@ export function FundosBanner({
                     );
                   })}
                 </div>
+                {eventos.length > 0 && (
+                  <select
+                    value=""
+                    disabled={pendente}
+                    aria-label={`Usar o fundo ${f.descricao} em um evento`}
+                    onChange={(e) => {
+                      const ev = eventos.find((x) => x.id === Number(e.target.value));
+                      if (!ev) return;
+                      rodar("evento", () =>
+                        usarFundoNoEventoAction({
+                          eventoId: ev.id,
+                          id: ev.fundoId === f.id ? null : f.id,
+                        }),
+                      );
+                    }}
+                    className="w-full rounded-lg bg-transparent px-1 py-1 text-[11px] font-bold text-suave hover:bg-fundo"
+                  >
+                    <option value="">Evento…</option>
+                    {eventos.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.fundoId === f.id ? "✓ " : ""}
+                        {e.titulo} ({e.data})
+                      </option>
+                    ))}
+                  </select>
+                )}
               </li>
             );
           })}
@@ -453,8 +528,9 @@ export function FundosBanner({
       )}
       {fundos.length > 0 && (
         <p className="text-xs text-suave">
-          Toque em Escala ou Eventos para usar o fundo; toque de novo para
-          tirar.
+          Toque em Escala ou Eventos (padrão de todos os eventos) para usar o
+          fundo; toque de novo para tirar. Em Evento… escolha um evento só
+          para ele (✓ = já usa; escolher de novo tira).
         </p>
       )}
     </div>

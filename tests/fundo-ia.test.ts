@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_DESCRICAO, descricaoRecusada, pedePessoas, erroDoServico, esperaDoServico, pedidoDoFundo, SUGESTOES_FUNDO, urlFundoIA } from "@/lib/fundo-ia";
+import { MAX_DESCRICAO, OCASIOES, type FinalidadeFundo, descricaoRecusada, pedePessoas, sugestoesDa, erroDoServico, esperaDoServico, pedidoDoFundo, SUGESTOES_FUNDO, urlFundoIA } from "@/lib/fundo-ia";
 
 describe("fundo do banner por IA", () => {
   it("troca a sugestão pela descrição em inglês e não fala em pessoas", () => {
@@ -14,13 +14,30 @@ describe("fundo do banner por IA", () => {
   });
 
   it("o brief muda com a finalidade e sempre limita o escopo", () => {
-    const escala = pedidoDoFundo("montanhas", "escala");
+    const escala = pedidoDoFundo("montanhas", "culto");
     const evento = pedidoDoFundo("montanhas", "evento");
     expect(escala).toContain("Sunday worship");
     expect(evento).toContain("community gathering");
     for (const p of [escala, evento]) {
       expect(p).toContain("Only landscapes, nature, sky, light");
       expect(p).toContain("suitable for the whole family");
+    }
+  });
+
+  it("cada ocasião tem o seu tom, as suas sugestões e cabe no limite", () => {
+    expect(pedidoDoFundo("montanhas", "acampamento")).toContain("camp retreat");
+    expect(pedidoDoFundo("montanhas", "bazar")).toContain("charity bazaar");
+    expect(pedidoDoFundo("montanhas", "jovens")).toContain("youth group");
+    expect(pedidoDoFundo("montanhas", "evangelizacao")).toContain("evangelism");
+    expect(pedidoDoFundo("Barracas e fogueira", "acampamento")).toContain("Scene: camping tents");
+    expect(Object.keys(sugestoesDa("bazar"))[0]).toBe("Mesas do bazar");
+    expect(OCASIOES.culto.banner).toBe("escala");
+    expect(OCASIOES.viagem.banner).toBe("evento");
+    for (const o of Object.keys(OCASIOES) as FinalidadeFundo[]) {
+      for (const sug of Object.keys(sugestoesDa(o))) {
+        expect(descricaoRecusada(sug), sug).toBeNull();
+      }
+      expect(pedidoDoFundo("bonequinho " + "a".repeat(MAX_DESCRICAO), o).length, o).toBeLessThanOrEqual(1300);
     }
   });
 

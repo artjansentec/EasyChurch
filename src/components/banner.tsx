@@ -44,8 +44,11 @@ export function Banner({
       <p className={cx("font-bold tracking-[0.2em] text-[#d4af5a] uppercase", grande ? "text-sm" : "text-xs")}>{chamada}</p>
       <p
         className={cx(
-          "mt-2 font-titulo leading-tight font-bold",
-          grande ? "text-[30px] lg:text-6xl" : "text-[26px]",
+          "mt-2 font-titulo leading-tight font-bold [overflow-wrap:anywhere]",
+          // Palavra comprida (ex.: "Evangelização") diminui a letra para não passar da borda.
+          Math.max(...titulo.split(/\s+/).map((p) => p.length)) > 9
+            ? grande ? "text-[24px] lg:text-5xl" : "text-[22px]"
+            : grande ? "text-[30px] lg:text-6xl" : "text-[26px]",
           fundoUrl && "[text-shadow:0_2px_12px_rgba(0,0,0,0.45)]",
         )}
       >{titulo}</p>

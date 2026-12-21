@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { buscarEvento } from "@/db/repos/eventos";
-import { imagemEmUso } from "@/casos-de-uso/fundos";
+import { imagemDoEvento } from "@/casos-de-uso/fundos";
 import { imagemBanner } from "@/integracoes/banner";
 
 const dia = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
@@ -18,6 +18,6 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/banner/evento/[
     titulo: evento.titulo,
     quando: `${dia.format(evento.inicio)} às ${h}`,
     nomeArquivo: `evento-${id}`,
-    fundo: await imagemEmUso("evento"),
+    fundo: await imagemDoEvento(evento.fundoId),
   });
 }
