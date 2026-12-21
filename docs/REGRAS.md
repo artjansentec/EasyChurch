@@ -153,3 +153,9 @@ O coordenador **encaminha** a resposta para a Comunidade.
 - [ ] Lista de pessoas e preferências iniciais.
 - [ ] Quem são os coordenadores autorizados e quais permissões cada um tem? (cada um entra com usuário e senha criados pelo administrador)
 - [ ] Número do bot: fixo ou chip?
+
+## Eventos e avisos
+
+- Todo evento tem um **tipo** (`src/lib/eventos.ts`); o tipo é a chamada do banner. Sem tipo (eventos antigos) ou "outro": "Evento especial".
+- Em Avisos, o aviso mostrado é a escala de domingo ou um evento dos próximos 6 meses; banner, texto e download seguem o aviso escolhido.
+

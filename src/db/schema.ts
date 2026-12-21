@@ -139,6 +139,8 @@ export const eventos = pgTable("eventos", {
   local: text("local"),
   descricao: text("descricao"),
   imagemUrl: text("imagem_url"),
+  /** Tipo do evento (src/lib/eventos.ts): dá a chamada do banner, ex.: "Liga de jovens". */
+  tipo: text("tipo"),
   /** Fundo próprio do banner deste evento; sem ele, usa o fundo padrão dos eventos. */
   fundoId: integer("fundo_id").references((): AnyPgColumn => fundosBanner.id, { onDelete: "set null" }),
   criadoEm: criadoEm(),

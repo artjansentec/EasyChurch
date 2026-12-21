@@ -18,6 +18,8 @@ import {
   sugestoesDa,
   urlFundoIA,
 } from "@/lib/fundo-ia";
+import { useRouter } from "next/navigation";
+import { irParaBanner } from "./avisos/escolha-banner";
 import { Selecao } from "./campos";
 import { Botao, classeBotao, cx } from "./ui";
 
@@ -31,15 +33,19 @@ interface EventoProximo {
   /** dd/mm */
   data: string;
   fundoId: number | null;
+  tipo: string | null;
 }
 
 /** Onde usar o fundo aprovado: banner da escala, padrão dos eventos ou um evento só. */
 type Destino = Tipo | `ev:${number}`;
 
-/** Destino sugerido: evento cujo título lembra a ocasião, senão o banner da ocasião. */
-function destinoSugerido(f: FinalidadeFundo, eventos: EventoProximo[]): Destino {
+/** Destino sugerido: o aviso aberto na tela, se combina com a ocasião; senão um evento do mesmo tipo. */
+function destinoSugerido(f: FinalidadeFundo, eventos: EventoProximo[], alvo: Destino): Destino {
   const o = OCASIOES[f];
   if (o.banner === "escala") return "escala";
+  if (alvo.startsWith("ev:")) return alvo;
+  const doTipo = eventos.find((e) => e.tipo === f);
+  if (doTipo) return `ev:${doTipo.id}`;
   const chave = o.rotulo.toLowerCase().split(" ")[0].normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 6);
   const ev =
     f !== "evento" &&
@@ -53,14 +59,22 @@ export function FundosBanner({
   fundos,
   emUso,
   eventos,
+  alvo,
 }: {
   fundos: { id: number; descricao: string; origem: "ia" | "envio" }[];
   emUso: Record<Tipo, number | null>;
   eventos: EventoProximo[];
+  /** Aviso aberto na tela: o fundo novo vai para ele (escala ou ev:ID). */
+  alvo: Destino;
 }) {
+  const router = useRouter();
+  const eventoAlvo = eventos.find((e) => `ev:${e.id}` === alvo);
   const [descricao, setDescricao] = useState("");
-  const [finalidade, setFinalidade] = useState<FinalidadeFundo>("culto");
-  const [destino, setDestino] = useState<Destino>("escala");
+  // A ocasião começa pelo aviso aberto: escala → culto; evento → o tipo dele.
+  const [finalidade, setFinalidade] = useState<FinalidadeFundo>(
+    eventoAlvo ? (eventoAlvo.tipo && eventoAlvo.tipo in OCASIOES ? (eventoAlvo.tipo as FinalidadeFundo) : "evento") : "culto",
+  );
+  const [destino, setDestino] = useState<Destino>(alvo);
   const sugestoes = Object.keys(sugestoesDa(finalidade));
   const [pendente, iniciar] = useTransition();
   const [acao, setAcao] = useState<string | null>(null);
@@ -129,7 +143,7 @@ export function FundosBanner({
         break;
       }
       if (r.dados.pronto) {
-        setDestino(destinoSugerido(finalidade, eventos));
+        setDestino(destinoSugerido(finalidade, eventos, alvo));
         setPrevia(r.dados.id);
         break;
       }
@@ -179,7 +193,12 @@ export function FundosBanner({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h3 className="font-bold">Fundo dos banners</h3>
+        <h3 className="font-bold">
+          Fundo do banner{" "}
+          <span className="font-normal text-suave">
+            · {eventoAlvo ? eventoAlvo.titulo : "Escala de domingo"}
+          </span>
+        </h3>
         <p className="mt-1 text-xs text-suave">
           A IA grátis cria só o fundo; datas e títulos continuam escritos pelo
           site. Não escreva nomes de pessoas na descrição.
@@ -353,7 +372,11 @@ export function FundosBanner({
                             tipo: destino as Tipo,
                             id: previa,
                           });
-                      if (r.ok) setPrevia(null);
+                      if (r.ok) {
+                        setPrevia(null);
+                        // Mostra na tela o banner que recebeu o fundo.
+                        if (destino !== "evento" && destino !== alvo) irParaBanner(router, destino);
+                      }
                       return r;
                     },
                     destino === "escala"

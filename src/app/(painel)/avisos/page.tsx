@@ -4,7 +4,10 @@ import { datasDasPessoasNoMes } from "@/casos-de-uso/agenda";
 import { escalaDoDomingo } from "@/casos-de-uso/escala";
 import { fundosEmUso, listarFundos } from "@/casos-de-uso/fundos";
 import { Banner } from "@/components/banner";
+import { BotaoCompartilhar } from "@/components/avisos/compartilhar";
+import { EscolhaBanner } from "@/components/avisos/escolha-banner";
 import { FundosBanner } from "@/components/fundos-banner";
+import { chamadaDoEvento, textoDoEvento } from "@/lib/eventos";
 import { BotaoCopiar } from "@/components/escala/botoes";
 import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, cx, Selo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
@@ -19,7 +22,7 @@ export const maxDuration = 90;
 export default function PaginaAvisos(props: PageProps<"/avisos">) {
   return (
     <Suspense fallback={<Carregando />}>
-      <Conteudo />
+      <Conteudo searchParams={props.searchParams} />
       <DatasDasPessoas searchParams={props.searchParams} />
     </Suspense>
   );
@@ -92,8 +95,9 @@ const diaBR = (d: Date) =>
 const horaBR = (d: Date) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(d).replace(":00", "h");
 
-async function Conteudo() {
+async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["searchParams"] }) {
   const usuario = await exigirLogin();
+  const { banner: pedido } = await searchParams;
   const hoje = hojeBrasilia();
   const [escala, proximos, fundos, emUso] = await Promise.all([
     escalaDoDomingo(),
@@ -129,7 +133,20 @@ async function Conteudo() {
     .sort((a, b) => a.data.localeCompare(b.data))
     .slice(0, 6);
 
-  const banner = (
+  // Banner mostrado: o da escala de domingo ou o de um evento (?banner=ev:ID).
+  const idEvento = typeof pedido === "string" && pedido.startsWith("ev:") ? Number(pedido.slice(3)) : NaN;
+  const evento = proximos.find((e) => e.id === idEvento);
+  const fundoDoEvento = evento ? (evento.fundoId ?? emUso.evento) : null;
+  const banner = evento ? (
+    <Banner
+      grande
+      chamada={chamadaDoEvento(evento.tipo)}
+      titulo={evento.titulo}
+      quando={`${formatarBR(diaBR(evento.inicio)).slice(0, 5)} às ${horaBR(evento.inicio)}`}
+      rodape={IGREJA.nome}
+      fundoUrl={fundoDoEvento ? `/api/banner/fundo/${fundoDoEvento}` : null}
+    />
+  ) : (
     <Banner
       grande
       chamada="Escala de domingo"
@@ -139,11 +156,35 @@ async function Conteudo() {
       fundoUrl={emUso.escala ? `/api/banner/fundo/${emUso.escala}` : null}
     />
   );
-  const urlBanner = `/api/banner/escala/${escala.data}`;
+  const urlBanner = evento ? `/api/banner/evento/${evento.id}` : `/api/banner/escala/${escala.data}`;
+  const nomeBanner = evento ? `evento-${evento.id}.png` : `escala-${escala.data}.png`;
+  const texto = evento
+    ? textoDoEvento({
+        titulo: evento.titulo,
+        tipo: evento.tipo,
+        dia: formatarBR(diaBR(evento.inicio)).slice(0, 5),
+        hora: horaBR(evento.inicio),
+        local: evento.local,
+        descricao: evento.descricao,
+      })
+    : escala.texto;
   const baixar = (
-    <a href={urlBanner} download={`escala-${escala.data}.png`} className={classeBotao("secundario")}>
+    <a href={urlBanner} download={nomeBanner} className={classeBotao("secundario")}>
       Baixar banner
     </a>
+  );
+  const escolha = (
+    <EscolhaBanner
+      atual={evento ? `ev:${evento.id}` : "escala"}
+      opcoes={[
+        { value: "escala", label: "Escala de domingo", detalhe: formatarBR(escala.data).slice(0, 5) },
+        ...proximos.map((e) => ({
+          value: `ev:${e.id}`,
+          label: e.titulo,
+          detalhe: `${chamadaDoEvento(e.tipo)} · ${formatarBR(diaBR(e.inicio)).slice(0, 5)}`,
+        })),
+      ]}
+    />
   );
 
   return (
@@ -159,7 +200,7 @@ async function Conteudo() {
         acoes={
           <>
             {baixar}
-            <BotaoCopiar texto={escala.texto} />
+            <BotaoCopiar texto={texto} variante="secundario" />
           </>
         }
       />
@@ -168,10 +209,22 @@ async function Conteudo() {
 
       <div className="mt-3 grid gap-6 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex max-w-md flex-col gap-6 lg:max-w-none">
+          {escolha}
+          {proximos.length === 0 && (
+            <p className="-mt-3 text-xs text-suave">
+              Nenhum evento nos próximos meses.{" "}
+              <Link href="/agenda?novo=1" className="font-bold text-dourado-texto underline">
+                Criar evento na Agenda
+              </Link>
+            </p>
+          )}
           {banner}
+          <BotaoCompartilhar urlImagem={urlBanner} nomeArquivo={nomeBanner} texto={texto} />
           {temPermissao(usuario, "escala") && (
             <Cartao className="p-5">
               <FundosBanner
+                key={evento ? `ev:${evento.id}` : "escala"}
+                alvo={evento ? `ev:${evento.id}` : "escala"}
                 fundos={fundos}
                 emUso={emUso}
                 eventos={proximos.map((e) => ({
@@ -179,6 +232,7 @@ async function Conteudo() {
                   titulo: e.titulo,
                   data: formatarBR(diaBR(e.inicio)).slice(0, 5),
                   fundoId: e.fundoId,
+                  tipo: e.tipo,
                 }))}
               />
             </Cartao>
@@ -189,7 +243,7 @@ async function Conteudo() {
           <Cartao className="p-5">
             <h3 className="hidden font-bold lg:block">Texto da mensagem</h3>
             <pre className="rounded-xl bg-whats p-4 font-sans text-[13px] leading-relaxed whitespace-pre-wrap lg:mt-4">
-              {escala.texto ?? "A escala do próximo domingo ainda não foi gerada."}
+              {texto ?? "A escala do próximo domingo ainda não foi gerada."}
             </pre>
           </Cartao>
 
@@ -209,8 +263,8 @@ async function Conteudo() {
       </div>
 
       <AcoesCelular>
-        <BotaoCopiar texto={escala.texto} className="flex-1" />
-        <a href={urlBanner} download={`escala-${escala.data}.png`} className={classeBotao("secundario", "flex-1")}>
+        <BotaoCopiar texto={texto} className="flex-1" />
+        <a href={urlBanner} download={nomeBanner} className={classeBotao("secundario", "flex-1")}>
           Baixar banner
         </a>
       </AcoesCelular>

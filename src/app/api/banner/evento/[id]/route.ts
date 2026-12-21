@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { buscarEvento } from "@/db/repos/eventos";
 import { imagemDoEvento } from "@/casos-de-uso/fundos";
 import { imagemBanner } from "@/integracoes/banner";
+import { chamadaDoEvento } from "@/lib/eventos";
 
 const dia = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
 const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -14,7 +15,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/banner/evento/[
   if (!evento) return new Response("Evento não encontrado.", { status: 404 });
   const h = hora.format(evento.inicio).replace(":00", "h").replace(":", "h");
   return imagemBanner({
-    chamada: "Evento especial",
+    chamada: chamadaDoEvento(evento.tipo),
     titulo: evento.titulo,
     quando: `${dia.format(evento.inicio)} às ${h}`,
     nomeArquivo: `evento-${id}`,

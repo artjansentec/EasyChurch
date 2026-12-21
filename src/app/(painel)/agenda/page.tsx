@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { resumoDoMes } from "@/casos-de-uso/escala";
 import { AlternarCulto } from "@/components/agenda/alternar-culto";
+import { chamadaDoEvento, ehTipoEvento, rotuloDoTipo } from "@/lib/eventos";
 import { FormEvento } from "@/components/agenda/form-evento";
 import { fundosEmUso } from "@/casos-de-uso/fundos";
 import { Banner } from "@/components/banner";
@@ -105,10 +106,12 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
   const dias: string[] = [];
   for (let d = inicioGrade; d <= fimGrade; d = somarDias(d, 1)) dias.push(d);
 
+  // "+ Evento" num dia do calendário já abre o formulário com aquela data.
+  const dataNova = typeof sp.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.data) ? sp.data : hoje;
   const painelEvento = novo ? (
     <Cartao className="p-6">
       <h2 className="mb-4 font-titulo text-xl font-bold">Novo evento</h2>
-      <FormEvento inicial={{ titulo: "", data: hoje, hora: "19:00", local: "", descricao: "" }} aoTerminar={base} />
+      <FormEvento inicial={{ titulo: "", data: dataNova, hora: "19:00", local: "", descricao: "", tipo: "evento" }} aoTerminar={base} />
     </Cartao>
   ) : editar && selecionado ? (
     <Cartao className="p-6">
@@ -120,6 +123,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
           ...emBrasilia(selecionado.inicio),
           local: selecionado.local ?? "",
           descricao: selecionado.descricao ?? "",
+          tipo: ehTipoEvento(selecionado.tipo) ? selecionado.tipo : "evento",
         }}
         aoTerminar={`${base}&evento=${selecionado.id}`}
       />
@@ -129,7 +133,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
       <h2 className="font-titulo text-xl font-bold">{destaque.titulo}</h2>
       <div className="mt-4">
         <Banner
-          chamada="Evento especial"
+          chamada={chamadaDoEvento(destaque.tipo)}
           titulo={destaque.titulo}
           quando={`${formatarBR(destaqueBR.data).slice(0, 5)} às ${horaCurta(destaqueBR.hora)}`}
           rodape={IGREJA.nome}
@@ -137,6 +141,10 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
         />
       </div>
       <dl className="mt-5 grid gap-3 text-sm">
+        <div>
+          <dt className="text-xs text-suave">Tipo</dt>
+          <dd className="font-bold">{rotuloDoTipo(ehTipoEvento(destaque.tipo) ? destaque.tipo : "evento")}</dd>
+        </div>
         <div>
           <dt className="text-xs text-suave">Data</dt>
           <dd className="font-bold">
@@ -236,7 +244,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                     {item.tipo === "evento" ? (
                       <Link href={`${base}&evento=${item.e.id}`}>
                         <p className="font-bold">{item.e.titulo}</p>
-                        <p className="text-xs text-suave">Evento · {horaCurta(item.e.hora)}</p>
+                        <p className="text-xs text-suave">
+                          {chamadaDoEvento(item.e.tipo)} · {horaCurta(item.e.hora)}
+                        </p>
                       </Link>
                     ) : (
                       <Link href={`/escala?mes=${mes}&data=${item.data}`} className="block">
@@ -301,9 +311,15 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                     "group flex min-h-[104px] flex-col gap-1 rounded-xl border p-2 text-xs",
                     d === hoje ? "border-dourado" : "border-borda",
                     !doMes && "opacity-40",
+                    novo && d === dataNova && "border-2 border-dashed border-dourado bg-dourado-claro/40",
                   )}
                 >
                   <span className="text-sm">{Number(d.slice(8, 10))}</span>
+                  {novo && d === dataNova && (
+                    <span className="rounded-md bg-dourado px-1.5 py-0.5 text-center font-bold text-white dark:text-noite">
+                      Novo evento
+                    </span>
+                  )}
                   {domingo && domingo.status !== "sem_culto" && (
                     <Link href={`/escala?mes=${d.slice(0, 7)}&data=${d}`} className="flex flex-col gap-1">
                       <span className="rounded-md bg-dourado-claro px-1.5 py-0.5 font-bold text-dourado-texto">
@@ -320,7 +336,15 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                   )}
                   {domingo?.status === "sem_culto" && <span className="rounded-md bg-fundo px-1.5 py-0.5 text-suave">Sem culto</span>}
                   {evs.map((e) => (
-                    <Link key={e.id} href={`${base}&evento=${e.id}`} className="rounded-md bg-noite px-1.5 py-0.5 leading-tight font-bold text-[#d4af5a]">
+                    <Link
+                      key={e.id}
+                      href={`${base}&evento=${e.id}`}
+                      title={`${chamadaDoEvento(e.tipo)}: ${e.titulo}`}
+                      className="flex flex-col rounded-md bg-noite px-1.5 py-0.5 leading-tight font-bold [overflow-wrap:anywhere] text-[#d4af5a]"
+                    >
+                      <span className="text-[9px] font-normal tracking-wide text-white/70 uppercase">
+                        {chamadaDoEvento(e.tipo)}
+                      </span>
                       {e.titulo.replace(/^culto (de |do |da )?/i, "")} {horaCurta(e.hora)}
                     </Link>
                   ))}
@@ -328,6 +352,15 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                     <span className="mt-auto text-[11px] font-bold text-vermelho">
                       {domingo.faltam === 1 ? "1 função vaga" : `${domingo.faltam} funções vagas`}
                     </span>
+                  )}
+                  {podeEditar && d >= hoje && (
+                    <Link
+                      href={`${base}&novo=1&data=${d}`}
+                      aria-label={`Criar evento em ${formatarBR(d)}`}
+                      className="mt-auto rounded-md border border-dashed border-dourado/50 px-1.5 py-0.5 text-center text-[11px] font-bold text-dourado-texto opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                    >
+                      + Evento
+                    </Link>
                   )}
                   {domingo && podeEditar && d >= hoje && (
                     <AlternarCulto data={d} temCulto={domingo.status !== "sem_culto"} className="mt-auto text-left text-[10px] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100" />

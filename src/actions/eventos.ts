@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import * as repo from "@/db/repos/eventos";
 import { exigirPermissao } from "@/lib/auth";
+import { TIPOS_EVENTO } from "@/lib/eventos";
 import { executar, zData, zId } from "./resultado";
 
 // Eventos da igreja (Agenda). Os horários são de Brasília (-03:00).
@@ -14,6 +15,7 @@ const zEvento = z.object({
   hora: z.string().regex(/^\d{2}:\d{2}$/, "Hora inválida (use HH:MM)"),
   local: z.string().trim().max(120).optional(),
   descricao: z.string().trim().max(1000).optional(),
+  tipo: z.enum(TIPOS_EVENTO as [string, ...string[]]).default("evento"),
 });
 
 function paraBanco(d: z.infer<typeof zEvento>) {
@@ -22,6 +24,7 @@ function paraBanco(d: z.infer<typeof zEvento>) {
     inicio: new Date(`${d.data}T${d.hora}:00-03:00`),
     local: d.local || null,
     descricao: d.descricao || null,
+    tipo: d.tipo,
   };
 }
 

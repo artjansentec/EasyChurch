@@ -43,6 +43,13 @@
       "when": 1797873802275,
       "tag": "0005_fundo_por_evento",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797875917749,
+      "tag": "0006_tipo_evento",
+      "breakpoints": true
     }
   ]
 }

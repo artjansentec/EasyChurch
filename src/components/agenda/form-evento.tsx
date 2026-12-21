@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { atualizarEventoAction, criarEventoAction, removerEventoAction } from "@/actions/eventos";
-import { CampoData, CampoHora } from "../campos";
+import { type TipoEvento, rotuloDoTipo, TIPOS_EVENTO } from "@/lib/eventos";
+import { CampoData, CampoHora, Selecao } from "../campos";
 import { Botao, cx } from "../ui";
 
 export interface EventoForm {
@@ -13,6 +14,7 @@ export interface EventoForm {
   hora: string;
   local: string;
   descricao: string;
+  tipo: TipoEvento;
 }
 
 const campo = "w-full rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado";
@@ -20,6 +22,21 @@ const campo = "w-full rounded-xl border border-borda bg-superficie px-4 py-3 tex
 export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTerminar: string }) {
   const router = useRouter();
   const [d, setD] = useState(inicial);
+  // "+ Evento" em outro dia do calendário: troca só a data, sem perder o que já foi digitado.
+  const [dataInicial, setDataInicial] = useState(inicial.data);
+  if (inicial.data !== dataInicial) {
+    setDataInicial(inicial.data);
+    setD({ ...d, data: inicial.data });
+  }
+
+  /** Muda a data e leva o calendário da Agenda para o mês e o dia escolhidos. */
+  function mudarData(data: string) {
+    setD({ ...d, data });
+    const q = new URLSearchParams(window.location.search);
+    q.set("mes", data.slice(0, 7));
+    q.set("data", data);
+    router.replace(`/agenda?${q}`, { scroll: false });
+  }
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const muda = (k: keyof EventoForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -30,7 +47,7 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
     setErro(null);
     if (!d.data || !d.hora) return setErro("Escolha a data e a hora.");
     iniciar(async () => {
-      const dados = { titulo: d.titulo, data: d.data, hora: d.hora, local: d.local, descricao: d.descricao };
+      const dados = { titulo: d.titulo, data: d.data, hora: d.hora, local: d.local, descricao: d.descricao, tipo: d.tipo };
       const r = d.id ? await atualizarEventoAction({ id: d.id, ...dados }) : await criarEventoAction(dados);
       if (!r.ok) return setErro(r.erro);
       router.push(aoTerminar);
@@ -43,9 +60,15 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
         Título
         <input required value={d.titulo} onChange={muda("titulo")} placeholder="Culto de Fim de Ano" className={campo} />
       </label>
+      <Selecao
+        rotulo="Tipo de evento (aparece no banner)"
+        value={d.tipo}
+        onChange={(tipo) => setD({ ...d, tipo })}
+        opcoes={TIPOS_EVENTO.map((t) => ({ value: t, label: rotuloDoTipo(t) }))}
+      />
       {/* Um embaixo do outro: o painel é estreito e a data por extenso precisa de espaço. */}
       <div className="grid gap-3">
-        <CampoData rotulo="Data" value={d.data} onChange={(data) => setD({ ...d, data })} />
+        <CampoData rotulo="Data" value={d.data} onChange={mudarData} />
         <CampoHora rotulo="Hora" value={d.hora} onChange={(hora) => setD({ ...d, hora })} required />
       </div>
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">

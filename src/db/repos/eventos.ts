@@ -6,6 +6,7 @@ export interface DadosEvento {
   inicio: Date;
   local?: string | null;
   descricao?: string | null;
+  tipo?: string | null;
 }
 
 /** Eventos com início em [de, ate). */
