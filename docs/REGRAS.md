@@ -161,5 +161,5 @@ O coordenador **encaminha** a resposta para a Comunidade.
 
 ## Acesso
 
-- Esqueci a senha: só com o código de recuperação, que fica nas variáveis da Vercel (nunca no GitHub). Coordenadores comuns recebem senha nova do administrador.
+- Esqueci a senha: só para administradores e só com o código de recuperação, que fica nas variáveis da Vercel (nunca no GitHub). Coordenadores comuns recebem senha nova do administrador.
 

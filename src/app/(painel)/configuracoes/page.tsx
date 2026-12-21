@@ -3,6 +3,8 @@ import { listarCoordenadores } from "@/db/repos/coordenadores";
 import { listarPessoas } from "@/db/repos/pessoas";
 import { Cabecalho, Carregando, Cartao, Selo } from "@/components/ui";
 import { exigirLogin, temPermissao } from "@/lib/auth";
+import { env } from "@/lib/env";
+import { codigoFraco } from "@/lib/recuperacao";
 import { FormCoordenador } from "./form-coordenador";
 import { FormMinhaSenha } from "./minha-senha";
 
@@ -39,6 +41,18 @@ async function Conteudo() {
     <div className="max-w-3xl">
       <Cabecalho titulo="Configurações" subtitulo="Sua senha e quem entra no painel" />
       {minhaSenha}
+      {codigoFraco(env()) && (
+        <Cartao className="mt-6 border-dourado bg-dourado-claro/40 p-5">
+          <h2 className="font-bold">Proteja o “Esqueci a senha”</h2>
+          <p className="mt-1 text-sm text-suave">
+            {env().CODIGO_RECUPERACAO
+              ? "O código de recuperação é curto."
+              : "O código de recuperação hoje é a senha inicial (ADMIN_SENHA)."}{" "}
+            Crie na Vercel a variável <code className="text-texto">CODIGO_RECUPERACAO</code> com 20 ou mais
+            caracteres misturados, guarde em lugar seguro e faça o Redeploy.
+          </p>
+        </Cartao>
+      )}
       <Cartao className="mt-6 p-5">
         <h2 className="font-bold">Coordenadores</h2>
         <ul className="mt-3">

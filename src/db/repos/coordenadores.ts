@@ -33,6 +33,7 @@ export async function coordenadorParaLogin(usuario: string) {
     .select({
       id: s.coordenadores.id,
       senhaHash: s.coordenadores.senhaHash,
+      permissao: s.coordenadores.permissao,
       tentativas: s.coordenadores.tentativas,
       bloqueadoAte: s.coordenadores.bloqueadoAte,
     })

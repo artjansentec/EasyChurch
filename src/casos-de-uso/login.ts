@@ -1,9 +1,9 @@
 import "server-only";
-import { createHash, timingSafeEqual } from "node:crypto";
 import { gravarConfig, lerConfig } from "@/db/repos/config";
 import * as repo from "@/db/repos/coordenadores";
 import { criarPessoa } from "@/db/repos/pessoas";
 import { env } from "@/lib/env";
+import { codigoDeRecuperacao, recuperacaoPermitida } from "@/lib/recuperacao";
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from "@/lib/senha";
 import { criarSessao } from "@/lib/session";
 
@@ -59,20 +59,13 @@ const JANELA_RECUPERACAO_MS = 15 * 60_000;
 
 export type ResultadoRecuperacao = "ok" | "invalido" | "bloqueado" | "indisponivel";
 
-function mesmoTexto(a: string, b: string): boolean {
-  const ha = createHash("sha256").update(a).digest();
-  const hb = createHash("sha256").update(b).digest();
-  return timingSafeEqual(ha, hb);
-}
-
 /**
  * Redefine a senha de um coordenador com o código de recuperação (CODIGO_RECUPERACAO,
- * ou ADMIN_SENHA se não houver), que fica só nas variáveis da Vercel.
+ * ou ADMIN_SENHA se não houver), que fica só nas variáveis da Vercel. Só contas de administrador.
  * Limite: 5 tentativas erradas a cada 15 minutos (para o site todo). Deu certo: já entra.
  */
 export async function recuperarSenha(usuarioDigitado: string, codigo: string, nova: string): Promise<ResultadoRecuperacao> {
-  const { CODIGO_RECUPERACAO, ADMIN_SENHA } = env();
-  const certo = CODIGO_RECUPERACAO ?? ADMIN_SENHA;
+  const certo = codigoDeRecuperacao(env());
   if (!certo) return "indisponivel";
 
   const [n, desde] = ((await lerConfig(CHAVE_LIMITE)) ?? "0|0").split("|").map(Number);
@@ -81,8 +74,7 @@ export async function recuperarSenha(usuarioDigitado: string, codigo: string, no
   if (dentroDaJanela && n >= MAX_RECUPERACAO) return "bloqueado";
 
   const c = await repo.coordenadorParaLogin(usuarioDigitado.trim().toLowerCase());
-  const codigoOk = mesmoTexto(codigo, certo);
-  if (!c || !codigoOk) {
+  if (!c || !recuperacaoPermitida(c, codigo, certo)) {
     await gravarConfig(CHAVE_LIMITE, dentroDaJanela ? `${n + 1}|${desde}` : `1|${agora}`);
     if (!c) await conferirSenhaFalsa(nova); // mesmo tempo de resposta com ou sem usuário
     return "invalido";

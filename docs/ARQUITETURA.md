@@ -229,7 +229,7 @@ sequenceDiagram
 - `scripts/seed-pessoas.ts` lê um arquivo `pessoas.local.json` que está no `.gitignore`. Também dá para cadastrar tudo pelo painel.
 - Os segredos ficam só nas variáveis de ambiente da Vercel (e num `.env.local` fora do git para desenvolvimento).
 - Senhas guardadas só como hash scrypt com sal. O primeiro administrador vem de `ADMIN_USUARIO`/`ADMIN_SENHA`, que só valem enquanto não existir nenhum administrador.
-- **Esqueci a senha** (`/login/recuperar`): usuário + código de recuperação (`CODIGO_RECUPERACAO`, ou `ADMIN_SENHA` se não houver) + nova senha. Comparação em tempo constante; 5 erros em 15 minutos bloqueiam a recuperação para todos (tabela `config`). Deu certo: troca a senha, tira o bloqueio do login e já entra. Coordenadores comuns pedem uma senha nova ao administrador.
+- **Esqueci a senha** (`/login/recuperar`, só contas de administrador): usuário + código de recuperação (`CODIGO_RECUPERACAO`, ou `ADMIN_SENHA` se não houver) + nova senha. Comparação em tempo constante; 5 erros em 15 minutos bloqueiam a recuperação para todos (tabela `config`). Deu certo: troca a senha, tira o bloqueio do login e já entra. Coordenadores comuns pedem uma senha nova ao administrador.
 - Os links do arquivo da agenda são assinados com o `SESSION_SECRET` e não mostram dados além das datas e funções da pessoa.
 - Avisos de substituição **não têm campo de motivo** no código, não só no texto.
 
