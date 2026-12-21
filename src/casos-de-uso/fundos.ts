@@ -18,15 +18,21 @@ async function guardar(descricao: string, origem: "ia" | "envio", imagem: string
   return id;
 }
 
-/** Pede o fundo à IA grátis e guarda (cortando a marca do serviço). */
-export async function gerarFundoComIA(descricao: string, semente: number) {
+export type ResultadoIA = { pronto: true; id: number } | { pronto: false; motivo: string; esperaSeg: number };
+
+/**
+ * Uma tentativa de pedir o fundo à IA grátis. Pronto: guarda (cortando a marca do serviço).
+ * Serviço cheio ou lento: devolve quanto esperar, e a tela tenta de novo sozinha.
+ */
+export async function gerarFundoComIA(descricao: string, semente: number): Promise<ResultadoIA> {
+  let bruta: Buffer;
   try {
-    const bruta = await gerarImagemIA(descricao, semente);
-    return { id: await guardar(descricao, "ia", await prepararFundo(bruta, true)) };
+    bruta = await gerarImagemIA(descricao, semente);
   } catch (e) {
-    if (e instanceof IaIndisponivel) throw new ErroDeRegra(e.message);
+    if (e instanceof IaIndisponivel) return { pronto: false, motivo: e.message, esperaSeg: e.esperaSeg };
     throw e;
   }
+  return { pronto: true, id: await guardar(descricao, "ia", await prepararFundo(bruta, true)) };
 }
 
 /**

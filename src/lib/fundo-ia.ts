@@ -31,13 +31,25 @@ export function urlFundoIA(descricao: string, semente: number): string {
   );
 }
 
+/** Por quanto tempo a tela continua tentando sozinha antes de desistir. */
+export const PRAZO_TENTATIVAS_SEG = 6 * 60;
+
+/** Quantos segundos esperar antes de tentar de novo, pelo que o serviço respondeu. */
+export function esperaDoServico(status: number, codigo?: string, mensagem?: string, retryAfter?: string | null): number {
+  const pedida = Number(retryAfter) || Number(mensagem?.match(/retry after (\d+)\s*s/i)?.[1]);
+  if (pedida > 0) return Math.min(Math.max(pedida, 5), 60);
+  if (codigo === "FREE_LIMIT" || status === 402 || status === 429) return 45;
+  if (status === 503 || codigo === "SERVICE_UNAVAILABLE") return 10;
+  return 20;
+}
+
 /** Mensagem amigável para as respostas de erro do serviço grátis. */
 export function erroDoServico(status: number, codigo?: string): string {
   if (codigo === "FREE_LIMIT" || status === 402 || status === 429) {
-    return "O serviço grátis faz 1 imagem a cada 45 segundos. Espere um pouco e tente de novo.";
+    return "O plano grátis faz 1 imagem a cada 45 segundos.";
   }
   if (status === 503 || codigo === "SERVICE_UNAVAILABLE") {
-    return "O serviço grátis está cheio agora. Tente de novo em alguns segundos.";
+    return "Muita gente usando a IA agora.";
   }
-  return "O serviço grátis de IA não respondeu. Tente de novo ou envie uma imagem.";
+  return "A IA não respondeu desta vez.";
 }

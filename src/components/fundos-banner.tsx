@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { apagarFundoAction, enviarFundoAction, gerarFundoIAAction, usarFundoAction } from "@/actions/fundos";
-import { SUGESTOES_FUNDO, urlFundoIA } from "@/lib/fundo-ia";
+import { PRAZO_TENTATIVAS_SEG, SUGESTOES_FUNDO, urlFundoIA } from "@/lib/fundo-ia";
 import { Botao, classeBotao, cx } from "./ui";
 
 type Tipo = "escala" | "evento";
@@ -23,6 +23,10 @@ export function FundosBanner({
   const arquivo = useRef<HTMLInputElement>(null);
   /** Se o servidor não conseguir, o mesmo pedido aberto no celular de quem usa (outra rede). */
   const [plano, setPlano] = useState<string | null>(null);
+  /** Geração com IA em andamento: a tela tenta de novo sozinha enquanto o serviço está cheio. */
+  const [fila, setFila] = useState<{ tentativa: number; restante: number; motivo: string | null } | null>(null);
+  const cancelado = useRef(false);
+  const ocupado = pendente || fila !== null;
 
   const rodar = (nome: string, fn: () => Promise<{ ok: true } | { ok: false; erro: string }>, sucesso?: string) => {
     setMsg(null);
@@ -35,19 +39,49 @@ export function FundosBanner({
     });
   };
 
-  const gerar = (e: React.FormEvent) => {
+  const gerar = async (e: React.FormEvent) => {
     e.preventDefault();
     const semente = Math.floor(Math.random() * 1_000_000);
+    const inicio = Date.now();
+    cancelado.current = false;
     setPlano(null);
-    rodar(
-      "gerar",
-      async () => {
-        const r = await gerarFundoIAAction({ descricao, semente, usarEm: "escala" });
-        if (!r.ok) setPlano(urlFundoIA(descricao, semente));
-        return r;
-      },
-      "Fundo novo pronto e já usado no banner da escala.",
-    );
+    setMsg(null);
+    for (let tentativa = 1; ; tentativa++) {
+      setFila((f) => ({ tentativa, restante: 0, motivo: f?.motivo ?? null }));
+      // Queda de conexão ou servidor demorando: conta como "cheio" e tenta de novo.
+      const r = await gerarFundoIAAction({ descricao, semente, usarEm: "escala" }).catch(() => ({
+        ok: true as const,
+        dados: { pronto: false as const, motivo: "A conexão caiu no meio do caminho.", esperaSeg: 10 },
+      }));
+      if (cancelado.current) break;
+      if (!r.ok) {
+        setMsg({ ok: false, texto: r.erro });
+        break;
+      }
+      if (r.dados.pronto) {
+        setMsg({ ok: true, texto: "Fundo novo pronto e já usado no banner da escala." });
+        break;
+      }
+      const espera = r.dados.esperaSeg;
+      if ((Date.now() - inicio) / 1000 + espera > PRAZO_TENTATIVAS_SEG) {
+        setMsg({ ok: false, texto: "A IA grátis continua cheia. Tente mais tarde ou use o link abaixo." });
+        setPlano(urlFundoIA(descricao, semente));
+        break;
+      }
+      // Contagem regressiva na tela até a próxima tentativa.
+      for (let s = espera; s > 0 && !cancelado.current; s--) {
+        setFila({ tentativa, restante: s, motivo: r.dados.motivo });
+        await new Promise((ok) => setTimeout(ok, 1000));
+      }
+      if (cancelado.current) break;
+    }
+    setFila(null);
+  };
+
+  const cancelar = () => {
+    cancelado.current = true;
+    setFila(null);
+    setMsg({ ok: false, texto: "Geração cancelada." });
   };
 
   const enviar = () => {
@@ -98,25 +132,46 @@ export function FundosBanner({
             aria-label="Descrição do fundo"
             className="min-w-0 flex-1 rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado"
           />
-          <Botao disabled={pendente || descricao.trim().length < 3}>{acao === "gerar" ? "Gerando…" : "Gerar com IA"}</Botao>
+          <Botao disabled={ocupado || descricao.trim().length < 3}>{fila ? "Gerando…" : "Gerar com IA"}</Botao>
         </div>
-        <p className="text-xs text-suave">
-          {acao === "gerar"
-            ? "Pode levar até 1 minuto. O serviço é grátis e às vezes fica lento."
-            : "Descreva em poucas palavras: paisagem, luz, flores, uma data especial. Grátis: 1 imagem a cada 45 segundos."}
-        </p>
+        {fila ? (
+          <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-xl bg-dourado-claro/60 p-3 text-sm">
+            <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-dourado border-t-transparent" />
+            <span className="flex-1">
+              {fila.restante > 0 ? (
+                <>
+                  <b>Na fila da IA.</b> {fila.motivo} Tentando de novo em {fila.restante} s (tentativa{" "}
+                  {fila.tentativa + 1}).
+                </>
+              ) : (
+                <>
+                  <b>Gerando o fundo…</b>
+                  {fila.tentativa > 1 ? ` Tentativa ${fila.tentativa}.` : " Pode levar até 1 minuto."}
+                </>
+              )}
+              <span className="block text-xs text-suave">Pode deixar esta tela aberta; o site tenta sozinho.</span>
+            </span>
+            <button type="button" onClick={cancelar} className="text-xs font-bold text-dourado-texto underline">
+              Cancelar
+            </button>
+          </div>
+        ) : (
+          <p className="text-xs text-suave">
+            Descreva em poucas palavras: paisagem, luz, flores, uma data especial. Grátis: 1 imagem a cada 45 segundos.
+          </p>
+        )}
       </form>
 
       <div className="flex items-center gap-3 text-sm">
         <span className="text-suave">ou</span>
-        <label className={classeBotao("secundario", cx("cursor-pointer px-4 py-2", pendente && "pointer-events-none opacity-50"))}>
+        <label className={classeBotao("secundario", cx("cursor-pointer px-4 py-2", ocupado && "pointer-events-none opacity-50"))}>
           {acao === "enviar" ? "Enviando…" : "Enviar imagem"}
           <input ref={arquivo} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={enviar} />
         </label>
         <span className="text-xs text-suave">JPG, PNG ou WEBP até 4 MB</span>
       </div>
 
-      {msg && (
+      {msg && !fila && (
         <p role="status" className={cx("text-sm", msg.ok ? "text-verde" : "text-vermelho")}>
           {msg.texto}
         </p>

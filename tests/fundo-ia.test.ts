@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { erroDoServico, pedidoDoFundo, SUGESTOES_FUNDO, urlFundoIA } from "@/lib/fundo-ia";
+import { erroDoServico, esperaDoServico, pedidoDoFundo, SUGESTOES_FUNDO, urlFundoIA } from "@/lib/fundo-ia";
 
 describe("fundo do banner por IA", () => {
   it("troca a sugestão pela descrição em inglês e não fala em pessoas", () => {
@@ -22,7 +22,15 @@ describe("fundo do banner por IA", () => {
 
   it("explica os erros do serviço grátis", () => {
     expect(erroDoServico(402, "FREE_LIMIT")).toMatch(/45 segundos/);
-    expect(erroDoServico(503)).toMatch(/cheio/);
-    expect(erroDoServico(500)).toMatch(/Enviar imagem|envie uma imagem/i);
+    expect(erroDoServico(503)).toMatch(/Muita gente/);
+    expect(erroDoServico(500)).toMatch(/não respondeu/);
+  });
+
+  it("diz quanto esperar antes de tentar de novo", () => {
+    expect(esperaDoServico(402, "FREE_LIMIT", "Free limit reached. Retry after 14s, or get")).toBe(14);
+    expect(esperaDoServico(402, "FREE_LIMIT")).toBe(45);
+    expect(esperaDoServico(503, undefined, undefined, "10")).toBe(10);
+    expect(esperaDoServico(503)).toBe(10);
+    expect(esperaDoServico(500)).toBe(20);
   });
 });

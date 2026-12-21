@@ -22,6 +22,7 @@ export async function gerarFundoIAAction(input: { descricao: string; semente: nu
       })
       .parse(input);
     const r = await fundos.gerarFundoComIA(descricao, semente);
+    if (!r.pronto) return r;
     if (usarEm) await fundos.definirFundo(usarEm, r.id);
     refresh();
     return r;

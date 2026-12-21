@@ -12,6 +12,9 @@ import { listarEventos } from "@/db/repos/eventos";
 import { diaPorExtenso, diasEntre, formatarBR, hojeBrasilia, mesPorExtenso, paraData, somarDias, somarMeses } from "@/domain/datas";
 import { exigirLogin, temPermissao } from "@/lib/auth";
 
+// A geração do fundo por IA (Server Action desta página) espera até 60 s pelo serviço grátis.
+export const maxDuration = 90;
+
 // Figma: "07 Avisos" (celular) e "Desktop · Avisos".
 export default function PaginaAvisos(props: PageProps<"/avisos">) {
   return (
