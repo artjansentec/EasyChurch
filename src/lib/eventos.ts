@@ -22,12 +22,24 @@ export function chamadaDoEvento(tipo: string | null | undefined): string {
   return ehTipoEvento(tipo) && tipo !== "evento" ? OCASIOES[tipo].rotulo : "Evento especial";
 }
 
-/** Texto pronto para a Comunidade do WhatsApp. */
+const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/** "16/01" ou, de vários dias, "16 a 18/01" (mesmo mês) / "30/12 a 02/01". */
+export function periodoDoEvento(dia: string, ate?: string | null): string {
+  if (!ate || ate <= dia) return ddmm(dia);
+  return dia.slice(0, 7) === ate.slice(0, 7) ? `${dia.slice(8, 10)} a ${ddmm(ate)}` : `${ddmm(dia)} a ${ddmm(ate)}`;
+}
+
+/** Linha de data do banner e da mensagem: "16/01 às 19h" ou "16 a 18/01 · início 19h". */
+export function quandoDoEvento(dia: string, hora: string, ate?: string | null): string {
+  return ate && ate > dia ? `${periodoDoEvento(dia, ate)} · início ${hora}` : `${ddmm(dia)} às ${hora}`;
+}
+
+/** Texto pronto para a Comunidade do WhatsApp. `quando` vem de quandoDoEvento. */
 export function textoDoEvento(e: {
   titulo: string;
   tipo?: string | null;
-  dia: string;
-  hora: string;
+  quando: string;
   local?: string | null;
   descricao?: string | null;
 }): string {
@@ -37,7 +49,7 @@ export function textoDoEvento(e: {
   return [
     `📣 *${cabeca}*`,
     "",
-    `🗓️ ${e.dia} às ${e.hora}`,
+    `🗓️ ${e.quando}`,
     e.local ? `📍 ${e.local}` : null,
     e.descricao ? `\n${e.descricao}` : null,
     "",

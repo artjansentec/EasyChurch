@@ -15,6 +15,8 @@ export interface EventoForm {
   local: string;
   descricao: string;
   tipo: TipoEvento;
+  /** Último dia ("" = um dia só). */
+  ate: string;
 }
 
 const campo = "w-full rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado";
@@ -31,7 +33,7 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
 
   /** Muda a data e leva o calendário da Agenda para o mês e o dia escolhidos. */
   function mudarData(data: string) {
-    setD({ ...d, data });
+    setD({ ...d, data, ate: d.ate && d.ate < data ? data : d.ate });
     const q = new URLSearchParams(window.location.search);
     q.set("mes", data.slice(0, 7));
     q.set("data", data);
@@ -47,7 +49,7 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
     setErro(null);
     if (!d.data || !d.hora) return setErro("Escolha a data e a hora.");
     iniciar(async () => {
-      const dados = { titulo: d.titulo, data: d.data, hora: d.hora, local: d.local, descricao: d.descricao, tipo: d.tipo };
+      const dados = { titulo: d.titulo, data: d.data, hora: d.hora, local: d.local, descricao: d.descricao, tipo: d.tipo, ate: d.ate };
       const r = d.id ? await atualizarEventoAction({ id: d.id, ...dados }) : await criarEventoAction(dados);
       if (!r.ok) return setErro(r.erro);
       router.push(aoTerminar);
@@ -68,7 +70,19 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
       />
       {/* Um embaixo do outro: o painel é estreito e a data por extenso precisa de espaço. */}
       <div className="grid gap-3">
-        <CampoData rotulo="Data" value={d.data} onChange={mudarData} />
+        <CampoData rotulo={d.ate ? "Primeiro dia" : "Data"} value={d.data} onChange={mudarData} />
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={d.ate !== ""}
+            onChange={(e) => setD({ ...d, ate: e.target.checked ? d.data : "" })}
+            className="size-4 accent-[var(--dourado)]"
+          />
+          Mais de um dia (acampamento, viagem…)
+        </label>
+        {d.ate !== "" && (
+          <CampoData rotulo="Último dia" value={d.ate} min={d.data} onChange={(ate) => setD({ ...d, ate })} />
+        )}
         <CampoHora rotulo="Hora" value={d.hora} onChange={(hora) => setD({ ...d, hora })} required />
       </div>
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">

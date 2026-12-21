@@ -162,4 +162,5 @@ O coordenador **encaminha** a resposta para a Comunidade.
 ## Acesso
 
 - Esqueci a senha: só para administradores e só com o código de recuperação, que fica nas variáveis da Vercel (nunca no GitHub). Coordenadores comuns recebem senha nova do administrador.
+- Evento pode ter **último dia** (vários dias). Aparece em todos os dias da Agenda; banner e mensagem mostram o período; lembretes contam do primeiro dia.
 

@@ -7,7 +7,7 @@ import { Banner } from "@/components/banner";
 import { BotaoCompartilhar } from "@/components/avisos/compartilhar";
 import { EscolhaBanner } from "@/components/avisos/escolha-banner";
 import { FundosBanner } from "@/components/fundos-banner";
-import { chamadaDoEvento, textoDoEvento } from "@/lib/eventos";
+import { chamadaDoEvento, periodoDoEvento, quandoDoEvento, textoDoEvento } from "@/lib/eventos";
 import { BotaoCopiar } from "@/components/escala/botoes";
 import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, cx, Selo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
@@ -93,7 +93,7 @@ function semanaDoAno(d: string) {
 const diaBR = (d: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 const horaBR = (d: Date) =>
-  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(d).replace(":00", "h");
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(d).replace(":00", "h").replace(":", "h");
 
 async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["searchParams"] }) {
   const usuario = await exigirLogin();
@@ -142,7 +142,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
       grande
       chamada={chamadaDoEvento(evento.tipo)}
       titulo={evento.titulo}
-      quando={`${formatarBR(diaBR(evento.inicio)).slice(0, 5)} às ${horaBR(evento.inicio)}`}
+      quando={quandoDoEvento(diaBR(evento.inicio), horaBR(evento.inicio), evento.ate)}
       rodape={IGREJA.nome}
       fundoUrl={fundoDoEvento ? `/api/banner/fundo/${fundoDoEvento}` : null}
     />
@@ -162,8 +162,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
     ? textoDoEvento({
         titulo: evento.titulo,
         tipo: evento.tipo,
-        dia: formatarBR(diaBR(evento.inicio)).slice(0, 5),
-        hora: horaBR(evento.inicio),
+        quando: quandoDoEvento(diaBR(evento.inicio), horaBR(evento.inicio), evento.ate),
         local: evento.local,
         descricao: evento.descricao,
       })
@@ -181,7 +180,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
         ...proximos.map((e) => ({
           value: `ev:${e.id}`,
           label: e.titulo,
-          detalhe: `${chamadaDoEvento(e.tipo)} · ${formatarBR(diaBR(e.inicio)).slice(0, 5)}`,
+          detalhe: `${chamadaDoEvento(e.tipo)} · ${periodoDoEvento(diaBR(e.inicio), e.ate)}`,
         })),
       ]}
     />
@@ -230,7 +229,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
                 eventos={proximos.map((e) => ({
                   id: e.id,
                   titulo: e.titulo,
-                  data: formatarBR(diaBR(e.inicio)).slice(0, 5),
+                  data: periodoDoEvento(diaBR(e.inicio), e.ate),
                   fundoId: e.fundoId,
                   tipo: e.tipo,
                 }))}

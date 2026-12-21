@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lt } from "drizzle-orm";
+import { and, asc, eq, gte, lt, or, sql } from "drizzle-orm";
 import { db, schema as s } from "../client";
 
 export interface DadosEvento {
@@ -7,14 +7,20 @@ export interface DadosEvento {
   local?: string | null;
   descricao?: string | null;
   tipo?: string | null;
+  ate?: string | null;
 }
 
-/** Eventos com início em [de, ate). */
+/** Eventos que acontecem em [de, ate): começam no período ou, se são de vários dias, ainda estão acontecendo. */
 export async function listarEventos(de: Date, ate: Date) {
   return db()
     .select()
     .from(s.eventos)
-    .where(and(gte(s.eventos.inicio, de), lt(s.eventos.inicio, ate)))
+    .where(
+      and(
+        lt(s.eventos.inicio, ate),
+        or(gte(s.eventos.inicio, de), sql`${s.eventos.ate} >= (${de.toISOString()}::timestamptz at time zone 'America/Sao_Paulo')::date`),
+      ),
+    )
     .orderBy(asc(s.eventos.inicio));
 }
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { resumoDoMes } from "@/casos-de-uso/escala";
 import { AlternarCulto } from "@/components/agenda/alternar-culto";
-import { chamadaDoEvento, ehTipoEvento, rotuloDoTipo } from "@/lib/eventos";
+import { chamadaDoEvento, ehTipoEvento, periodoDoEvento, quandoDoEvento, rotuloDoTipo } from "@/lib/eventos";
 import { FormEvento } from "@/components/agenda/form-evento";
 import { fundosEmUso } from "@/casos-de-uso/fundos";
 import { Banner } from "@/components/banner";
@@ -100,7 +100,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
   // Lista do mês (celular): domingos com quem está escalado e os eventos.
   const listaMes = [
     ...domingos.map((d) => ({ tipo: "domingo" as const, data: d.data, d })),
-    ...eventos.filter((e) => e.data.startsWith(mes)).map((e) => ({ tipo: "evento" as const, data: e.data, e })),
+    ...eventos.filter((e) => e.data.startsWith(mes) || (e.data < inicioMes && (e.ate ?? "") >= inicioMes)).map((e) => ({ tipo: "evento" as const, data: e.data, e })),
   ].sort((a, b) => a.data.localeCompare(b.data));
 
   const dias: string[] = [];
@@ -111,7 +111,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
   const painelEvento = novo ? (
     <Cartao className="p-6">
       <h2 className="mb-4 font-titulo text-xl font-bold">Novo evento</h2>
-      <FormEvento inicial={{ titulo: "", data: dataNova, hora: "19:00", local: "", descricao: "", tipo: "evento" }} aoTerminar={base} />
+      <FormEvento inicial={{ titulo: "", data: dataNova, hora: "19:00", local: "", descricao: "", tipo: "evento", ate: "" }} aoTerminar={base} />
     </Cartao>
   ) : editar && selecionado ? (
     <Cartao className="p-6">
@@ -124,6 +124,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
           local: selecionado.local ?? "",
           descricao: selecionado.descricao ?? "",
           tipo: ehTipoEvento(selecionado.tipo) ? selecionado.tipo : "evento",
+          ate: selecionado.ate ?? "",
         }}
         aoTerminar={`${base}&evento=${selecionado.id}`}
       />
@@ -135,7 +136,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
         <Banner
           chamada={chamadaDoEvento(destaque.tipo)}
           titulo={destaque.titulo}
-          quando={`${formatarBR(destaqueBR.data).slice(0, 5)} às ${horaCurta(destaqueBR.hora)}`}
+          quando={quandoDoEvento(destaqueBR.data, horaCurta(destaqueBR.hora), destaque.ate)}
           rodape={IGREJA.nome}
           fundoUrl={fundoDoDestaque ? `/api/banner/fundo/${fundoDoDestaque}` : null}
         />
@@ -148,7 +149,9 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
         <div>
           <dt className="text-xs text-suave">Data</dt>
           <dd className="font-bold">
-            {formatarBR(destaqueBR.data)} · {horaCurta(destaqueBR.hora)}
+            {destaque.ate && destaque.ate > destaqueBR.data
+              ? `${formatarBR(destaqueBR.data)} a ${formatarBR(destaque.ate)} · início ${horaCurta(destaqueBR.hora)}`
+              : `${formatarBR(destaqueBR.data)} · ${horaCurta(destaqueBR.hora)}`}
           </dd>
         </div>
         {destaque.local && (
@@ -210,7 +213,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
             <Banner
               chamada={destaque.titulo.split(" ").slice(0, 2).join(" ")}
               titulo={destaque.titulo.split(" ").slice(2).join(" ") || destaque.titulo}
-              quando={`${formatarBR(destaqueBR.data).slice(0, 5)} às ${horaCurta(destaqueBR.hora)}`}
+              quando={quandoDoEvento(destaqueBR.data, horaCurta(destaqueBR.hora), destaque.ate)}
               rodape={`Lembretes: ${IGREJA.lembretesEvento.join(" · ")} dia antes`}
               fundoUrl={fundoDoDestaque ? `/api/banner/fundo/${fundoDoDestaque}` : null}
             />
@@ -245,7 +248,10 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                       <Link href={`${base}&evento=${item.e.id}`}>
                         <p className="font-bold">{item.e.titulo}</p>
                         <p className="text-xs text-suave">
-                          {chamadaDoEvento(item.e.tipo)} · {horaCurta(item.e.hora)}
+                          {chamadaDoEvento(item.e.tipo)} ·{" "}
+                          {item.e.ate && item.e.ate > item.e.data
+                            ? `${periodoDoEvento(item.e.data, item.e.ate)} · início ${horaCurta(item.e.hora)}`
+                            : horaCurta(item.e.hora)}
                         </p>
                       </Link>
                     ) : (
@@ -303,7 +309,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
             {dias.map((d) => {
               const doMes = d.slice(0, 7) === mes;
               const domingo = domingos.find((x) => x.data === d);
-              const evs = eventos.filter((e) => e.data === d);
+              // Eventos de vários dias aparecem em todos os dias.
+              const evs = eventos.filter((e) => e.data <= d && d <= (e.ate ?? e.data));
               return (
                 <div
                   key={d}
@@ -335,19 +342,31 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                     </Link>
                   )}
                   {domingo?.status === "sem_culto" && <span className="rounded-md bg-fundo px-1.5 py-0.5 text-suave">Sem culto</span>}
-                  {evs.map((e) => (
-                    <Link
-                      key={e.id}
-                      href={`${base}&evento=${e.id}`}
-                      title={`${chamadaDoEvento(e.tipo)}: ${e.titulo}`}
-                      className="flex flex-col rounded-md bg-noite px-1.5 py-0.5 leading-tight font-bold [overflow-wrap:anywhere] text-[#d4af5a]"
-                    >
-                      <span className="text-[9px] font-normal tracking-wide text-white/70 uppercase">
-                        {chamadaDoEvento(e.tipo)}
-                      </span>
-                      {e.titulo.replace(/^culto (de |do |da )?/i, "")} {horaCurta(e.hora)}
-                    </Link>
-                  ))}
+                  {evs.map((e) =>
+                    d === e.data ? (
+                      <Link
+                        key={e.id}
+                        href={`${base}&evento=${e.id}`}
+                        title={`${chamadaDoEvento(e.tipo)}: ${e.titulo}`}
+                        className="flex min-w-0 flex-col rounded-md bg-noite px-1.5 py-0.5 leading-tight font-bold break-words hyphens-auto text-[#d4af5a]"
+                      >
+                        <span className="truncate text-[9px] font-normal tracking-wide text-white/70 uppercase">
+                          {chamadaDoEvento(e.tipo)}
+                        </span>
+                        {e.titulo.replace(/^culto (de |do |da )?/i, "")} {horaCurta(e.hora)}
+                      </Link>
+                    ) : (
+                      // Continuação de um evento de vários dias.
+                      <Link
+                        key={e.id}
+                        href={`${base}&evento=${e.id}`}
+                        title={`${e.titulo} (continua)`}
+                        className="truncate rounded-md bg-noite/70 px-1.5 py-0.5 leading-tight font-bold text-[#d4af5a]/90"
+                      >
+                        ↳ {e.titulo.replace(/^culto (de |do |da )?/i, "")}
+                      </Link>
+                    ),
+                  )}
                   {domingo?.status === "incompleta" && (
                     <span className="mt-auto text-[11px] font-bold text-vermelho">
                       {domingo.faltam === 1 ? "1 função vaga" : `${domingo.faltam} funções vagas`}

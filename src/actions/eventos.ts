@@ -16,7 +16,9 @@ const zEvento = z.object({
   local: z.string().trim().max(120).optional(),
   descricao: z.string().trim().max(1000).optional(),
   tipo: z.enum(TIPOS_EVENTO as [string, ...string[]]).default("evento"),
-});
+  /** Último dia, para eventos de vários dias. Vazio = um dia só. */
+  ate: zData.or(z.literal("")).optional(),
+}).refine((d) => !d.ate || d.ate >= d.data, { message: "O último dia é antes do primeiro.", path: ["ate"] });
 
 function paraBanco(d: z.infer<typeof zEvento>) {
   return {
@@ -25,6 +27,7 @@ function paraBanco(d: z.infer<typeof zEvento>) {
     local: d.local || null,
     descricao: d.descricao || null,
     tipo: d.tipo,
+    ate: d.ate && d.ate > d.data ? d.ate : null,
   };
 }
 
@@ -40,7 +43,7 @@ export async function criarEventoAction(input: z.input<typeof zEvento>) {
 export async function atualizarEventoAction(input: { id: number } & z.input<typeof zEvento>) {
   return executar(async () => {
     await exigirPermissao("escala");
-    const { id, ...resto } = zEvento.extend({ id: zId }).parse(input);
+    const { id, ...resto } = zEvento.and(z.object({ id: zId })).parse(input);
     await repo.atualizarEvento(id, paraBanco(resto));
     refresh();
   });

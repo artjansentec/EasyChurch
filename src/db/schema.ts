@@ -136,6 +136,8 @@ export const eventos = pgTable("eventos", {
   id: serial("id").primaryKey(),
   titulo: text("titulo").notNull(),
   inicio: timestamp("inicio", { withTimezone: true }).notNull(),
+  /** Último dia (eventos de vários dias, ex.: acampamento). Sem ele, o evento é de um dia só. */
+  ate: date("ate", { mode: "string" }),
   local: text("local"),
   descricao: text("descricao"),
   imagemUrl: text("imagem_url"),

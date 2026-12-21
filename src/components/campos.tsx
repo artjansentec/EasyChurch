@@ -279,12 +279,13 @@ export function CampoData({
             <Popover.Popup className={POPUP}>
               <DayPicker
                 mode="single"
+                required
                 locale={ptBR}
                 selected={selecionado}
                 defaultMonth={selecionado ?? antes}
                 onSelect={(d) => {
-                  if (!d) return;
-                  onChange(paraIso(d));
+                  // Tocar no dia já escolhido só fecha (não apaga a data).
+                  if (d) onChange(paraIso(d));
                   setAberto(false);
                 }}
                 disabled={[...(antes ? [{ before: antes }] : []), ...(depois ? [{ after: depois }] : [])]}
