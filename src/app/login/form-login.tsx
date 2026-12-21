@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { entrarAction, type EstadoLogin } from "@/actions/auth";
+import Link from "next/link";
+import { CampoSenha } from "@/components/campo-senha";
 import { Botao } from "@/components/ui";
 
 const campo =
@@ -23,9 +25,8 @@ export function FormLogin() {
         placeholder="Usuário"
         className={campo}
       />
-      <input
+      <CampoSenha
         name="senha"
-        type="password"
         required
         autoComplete="current-password"
         aria-label="Senha"
@@ -40,6 +41,9 @@ export function FormLogin() {
           {estado.erro}
         </p>
       )}
+      <Link href="/login/recuperar" className="self-center py-1 text-sm font-bold text-dourado-texto">
+        Esqueci a senha
+      </Link>
     </form>
   );
 }

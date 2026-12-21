@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { salvarCoordenadorAction } from "@/actions/coordenadores";
 import { Selecao } from "@/components/campos";
+import { CampoSenha } from "@/components/campo-senha";
 import { Botao, cx } from "@/components/ui";
 
 const campo = "w-full rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado";
@@ -83,8 +84,7 @@ export function FormCoordenador({
       </label>
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">
         {jaExiste ? "Nova senha (deixe vazio para manter)" : "Senha"}
-        <input
-          type="password"
+        <CampoSenha
           required={!jaExiste}
           minLength={8}
           value={senha}

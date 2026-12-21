@@ -159,3 +159,7 @@ O coordenador **encaminha** a resposta para a Comunidade.
 - Todo evento tem um **tipo** (`src/lib/eventos.ts`); o tipo é a chamada do banner. Sem tipo (eventos antigos) ou "outro": "Evento especial".
 - Em Avisos, o aviso mostrado é a escala de domingo ou um evento dos próximos 6 meses; banner, texto e download seguem o aviso escolhido.
 
+## Acesso
+
+- Esqueci a senha: só com o código de recuperação, que fica nas variáveis da Vercel (nunca no GitHub). Coordenadores comuns recebem senha nova do administrador.
+

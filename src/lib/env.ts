@@ -10,6 +10,11 @@ const esquema = z.object({
   /** Primeiro acesso: enquanto não houver administrador, este usuário e senha criam o primeiro. */
   ADMIN_USUARIO: z.string().min(3).optional(),
   ADMIN_SENHA: z.string().min(8).optional(),
+  /**
+   * Código para redefinir a senha em /login/recuperar (quem esqueceu a senha).
+   * Sem ele, vale o ADMIN_SENHA. Fica só na Vercel: quem tem acesso à Vercel é o dono do site.
+   */
+  CODIGO_RECUPERACAO: z.string().min(8).optional(),
   WHATSAPP_TOKEN: z.string().optional(),
   WHATSAPP_PHONE_ID: z.string().optional(),
   WHATSAPP_APP_SECRET: z.string().optional(),

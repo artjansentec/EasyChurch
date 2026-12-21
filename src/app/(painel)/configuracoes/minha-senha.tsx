@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { trocarMinhaSenhaAction } from "@/actions/auth";
+import { CampoSenha } from "@/components/campo-senha";
 import { Botao, cx } from "@/components/ui";
 
 const campo = "w-full rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado";
@@ -29,8 +30,7 @@ export function FormMinhaSenha() {
     >
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">
         Senha atual
-        <input
-          type="password"
+        <CampoSenha
           required
           value={atual}
           onChange={(e) => setAtual(e.target.value)}
@@ -40,8 +40,7 @@ export function FormMinhaSenha() {
       </label>
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">
         Nova senha (8 ou mais caracteres)
-        <input
-          type="password"
+        <CampoSenha
           required
           minLength={8}
           value={nova}

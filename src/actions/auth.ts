@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
-import { entrar, trocarMinhaSenha } from "@/casos-de-uso/login";
+import { entrar, recuperarSenha, trocarMinhaSenha } from "@/casos-de-uso/login";
 import { exigirPermissao } from "@/lib/auth";
 import { SENHA_MINIMA } from "@/lib/senha";
 import { encerrarSessao } from "@/lib/session";
@@ -25,6 +25,30 @@ export async function entrarAction(_: EstadoLogin, form: FormData): Promise<Esta
   }
   if (r === "bloqueado") return { erro: "Muitas tentativas erradas. Espere 15 minutos e tente de novo." };
   if (r === "invalido") return { erro: "Usuário ou senha incorretos." };
+  redirect("/");
+}
+
+export type EstadoRecuperar = { erro?: string };
+
+/** Esqueci a senha: usuário + código de recuperação + nova senha (useActionState). */
+export async function recuperarSenhaAction(_: EstadoRecuperar, form: FormData): Promise<EstadoRecuperar> {
+  const usuario = String(form.get("usuario") ?? "").slice(0, 60);
+  const codigo = String(form.get("codigo") ?? "").slice(0, 200);
+  const nova = String(form.get("nova") ?? "").slice(0, 200);
+  const repetida = String(form.get("repetida") ?? "").slice(0, 200);
+  if (!usuario.trim() || !codigo || !nova) return { erro: "Preencha todos os campos." };
+  if (nova.length < SENHA_MINIMA) return { erro: `A nova senha precisa ter ${SENHA_MINIMA} caracteres ou mais.` };
+  if (nova !== repetida) return { erro: "As duas senhas novas não são iguais." };
+  let r;
+  try {
+    r = await recuperarSenha(usuario, codigo, nova);
+  } catch (e) {
+    console.error(e);
+    return { erro: "Não foi possível agora. Tente de novo." };
+  }
+  if (r === "indisponivel") return { erro: "A recuperação não está configurada. Peça ao administrador." };
+  if (r === "bloqueado") return { erro: "Muitas tentativas erradas. Espere 15 minutos e tente de novo." };
+  if (r === "invalido") return { erro: "Usuário ou código de recuperação incorretos." };
   redirect("/");
 }
 
