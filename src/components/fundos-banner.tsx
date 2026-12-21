@@ -18,6 +18,7 @@ import {
   sugestoesDa,
   urlFundoIA,
 } from "@/lib/fundo-ia";
+import { Selecao } from "./campos";
 import { Botao, classeBotao, cx } from "./ui";
 
 type Tipo = "escala" | "evento";
@@ -186,25 +187,16 @@ export function FundosBanner({
       </div>
 
       <form onSubmit={gerar} className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1 text-xs font-bold text-suave">
-          Para que é o fundo?
-          <select
-            value={finalidade}
-            onChange={(e) => {
-              const f = e.target.value as FinalidadeFundo;
-              setFinalidade(f);
-              // Sugestão da ocasião anterior não vale para a nova.
-              if (descricao in sugestoesDa(finalidade)) setDescricao("");
-            }}
-            className="rounded-xl border border-borda bg-superficie px-3 py-2.5 text-sm font-normal text-texto outline-none focus:border-dourado"
-          >
-            {ORDEM_OCASIOES.map((o) => (
-              <option key={o} value={o}>
-                {OCASIOES[o].rotulo}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Selecao
+          rotulo="Para que é o fundo?"
+          value={finalidade}
+          opcoes={ORDEM_OCASIOES.map((o) => ({ value: o, label: OCASIOES[o].rotulo }))}
+          onChange={(f) => {
+            // Sugestão da ocasião anterior não vale para a nova.
+            if (descricao in sugestoesDa(finalidade)) setDescricao("");
+            setFinalidade(f);
+          }}
+        />
         <div className="flex flex-wrap gap-1.5">
           {sugestoes.map((s) => (
             <button
@@ -329,20 +321,22 @@ export function FundosBanner({
               descarte.
             </p>
             <div className="mt-auto flex flex-wrap gap-2">
-              <select
+              <Selecao
+                ariaLabel="Onde usar o fundo"
+                tamanho="pequeno"
+                className="w-full"
                 value={destino}
-                onChange={(e) => setDestino(e.target.value as Destino)}
-                aria-label="Onde usar o fundo"
-                className="w-full rounded-lg border border-borda bg-superficie px-2 py-2 text-xs"
-              >
-                <option value="escala">Banner da escala de domingo</option>
-                <option value="evento">Todos os eventos (fundo padrão)</option>
-                {eventos.map((e) => (
-                  <option key={e.id} value={`ev:${e.id}`}>
-                    Só no evento: {e.titulo} ({e.data})
-                  </option>
-                ))}
-              </select>
+                onChange={setDestino}
+                opcoes={[
+                  { value: "escala" as Destino, label: "Banner da escala de domingo" },
+                  { value: "evento" as Destino, label: "Todos os eventos (fundo padrão)" },
+                  ...eventos.map((e) => ({
+                    value: `ev:${e.id}` as Destino,
+                    label: `Só no evento: ${e.titulo}`,
+                    detalhe: e.data,
+                  })),
+                ]}
+              />
               <Botao
                 className="px-3 py-2 text-xs"
                 disabled={ocupado}
@@ -496,12 +490,19 @@ export function FundosBanner({
                   })}
                 </div>
                 {eventos.length > 0 && (
-                  <select
+                  <Selecao
+                    ariaLabel={`Usar o fundo ${f.descricao} em um evento`}
+                    tamanho="pequeno"
+                    placeholder="Evento…"
                     value=""
                     disabled={pendente}
-                    aria-label={`Usar o fundo ${f.descricao} em um evento`}
-                    onChange={(e) => {
-                      const ev = eventos.find((x) => x.id === Number(e.target.value));
+                    opcoes={eventos.map((e) => ({
+                      value: String(e.id),
+                      label: `${e.fundoId === f.id ? "✓ " : ""}${e.titulo}`,
+                      detalhe: e.data,
+                    }))}
+                    onChange={(v) => {
+                      const ev = eventos.find((x) => x.id === Number(v));
                       if (!ev) return;
                       rodar("evento", () =>
                         usarFundoNoEventoAction({
@@ -510,16 +511,7 @@ export function FundosBanner({
                         }),
                       );
                     }}
-                    className="w-full rounded-lg bg-transparent px-1 py-1 text-[11px] font-bold text-suave hover:bg-fundo"
-                  >
-                    <option value="">Evento…</option>
-                    {eventos.map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {e.fundoId === f.id ? "✓ " : ""}
-                        {e.titulo} ({e.data})
-                      </option>
-                    ))}
-                  </select>
+                  />
                 )}
               </li>
             );

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { atualizarEventoAction, criarEventoAction, removerEventoAction } from "@/actions/eventos";
+import { CampoData, CampoHora } from "../campos";
 import { Botao, cx } from "../ui";
 
 export interface EventoForm {
@@ -27,6 +28,7 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
   function salvar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
+    if (!d.data || !d.hora) return setErro("Escolha a data e a hora.");
     iniciar(async () => {
       const dados = { titulo: d.titulo, data: d.data, hora: d.hora, local: d.local, descricao: d.descricao };
       const r = d.id ? await atualizarEventoAction({ id: d.id, ...dados }) : await criarEventoAction(dados);
@@ -41,15 +43,10 @@ export function FormEvento({ inicial, aoTerminar }: { inicial: EventoForm; aoTer
         Título
         <input required value={d.titulo} onChange={muda("titulo")} placeholder="Culto de Fim de Ano" className={campo} />
       </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1 text-xs font-bold text-suave">
-          Data
-          <input required type="date" value={d.data} onChange={muda("data")} className={campo} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-bold text-suave">
-          Hora
-          <input required type="time" value={d.hora} onChange={muda("hora")} className={campo} />
-        </label>
+      {/* Um embaixo do outro: o painel é estreito e a data por extenso precisa de espaço. */}
+      <div className="grid gap-3">
+        <CampoData rotulo="Data" value={d.data} onChange={(data) => setD({ ...d, data })} />
+        <CampoHora rotulo="Hora" value={d.hora} onChange={(hora) => setD({ ...d, hora })} required />
       </div>
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">
         Local

@@ -281,3 +281,8 @@ Componentes visuais em `src/components/`. Cores e fontes em `src/app/globals.css
 2. **Janela de carga:** 8 semanas é razoável para equilibrar sem "punir" quem fez muito há muito tempo. Pode ser ajustada em `config`.
 3. **Resumo mensal no dia 25** do mês anterior, para dar tempo de avisar trocas.
 4. **Permissões dos coordenadores** (`admin` / `escala` / `consulta`): pendente no REGRAS.md.
+
+## Componentes de formulário
+
+- `src/components/campos.tsx`: `Selecao`, `CampoData`, `CampoPeriodo`, `CampoHora`. Comportamento e acessibilidade com **Base UI** (`@base-ui/react`, do time do MUI, sem estilo próprio); calendário com **react-day-picker** (locale pt-BR). Visual só com Tailwind e os tokens de `globals.css`. Use estes em vez de `<select>` e `<input type="date|time">`.
+

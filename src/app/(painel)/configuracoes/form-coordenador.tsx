@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { salvarCoordenadorAction } from "@/actions/coordenadores";
+import { Selecao } from "@/components/campos";
 import { Botao, cx } from "@/components/ui";
 
 const campo = "w-full rounded-xl border border-borda bg-superficie px-4 py-3 text-sm outline-none focus:border-dourado";
@@ -27,6 +28,7 @@ export function FormCoordenador({
       className="grid gap-3 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
+        if (!pessoaId) return setMsg({ ok: false, texto: "Escolha a pessoa." });
         iniciar(async () => {
           const r = await salvarCoordenadorAction({
             pessoaId: Number(pessoaId),
@@ -40,36 +42,33 @@ export function FormCoordenador({
         });
       }}
     >
-      <label className="flex flex-col gap-1 text-xs font-bold text-suave">
-        Pessoa
-        <select
-          required
-          value={pessoaId}
-          onChange={(e) => {
-            setPessoaId(e.target.value);
-            const c = coordenadores.find((x) => x.pessoaId === Number(e.target.value));
-            setUsuario(c?.usuario ?? "");
-            setPermissao(c?.permissao ?? "escala");
-            setTelefone(c?.telefoneWhatsapp ?? "");
-          }}
-          className={campo}
-        >
-          <option value="">Escolha…</option>
-          {pessoas.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nome}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-xs font-bold text-suave">
-        Permissão
-        <select value={permissao} onChange={(e) => setPermissao(e.target.value as typeof permissao)} className={campo}>
-          <option value="admin">Administrador</option>
-          <option value="escala">Mexe na escala</option>
-          <option value="consulta">Só consulta</option>
-        </select>
-      </label>
+      <Selecao
+        rotulo="Pessoa"
+        value={pessoaId}
+        placeholder="Escolha a pessoa…"
+        opcoes={pessoas.map((p) => ({
+          value: String(p.id),
+          label: p.nome,
+          detalhe: coordenadores.some((c) => c.pessoaId === p.id) ? "· já tem acesso" : undefined,
+        }))}
+        onChange={(v) => {
+          setPessoaId(v);
+          const c = coordenadores.find((x) => x.pessoaId === Number(v));
+          setUsuario(c?.usuario ?? "");
+          setPermissao(c?.permissao ?? "escala");
+          setTelefone(c?.telefoneWhatsapp ?? "");
+        }}
+      />
+      <Selecao
+        rotulo="Permissão"
+        value={permissao}
+        onChange={setPermissao}
+        opcoes={[
+          { value: "admin", label: "Administrador" },
+          { value: "escala", label: "Mexe na escala" },
+          { value: "consulta", label: "Só consulta" },
+        ]}
+      />
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">
         Usuário
         <input

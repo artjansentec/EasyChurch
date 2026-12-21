@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { adicionarIndisponibilidadeAction, removerIndisponibilidadeAction } from "@/actions/pessoas";
 import { formatarBR } from "@/domain/datas";
+import { CampoPeriodo } from "../campos";
 import { Botao } from "../ui";
 
 interface Item {
@@ -35,16 +36,16 @@ export function Indisponibilidades({ pessoaId, itens, hoje }: { pessoaId: number
 
       {aberto && (
         <div className="mt-3 flex flex-col gap-2 border-t border-borda pt-3">
-          <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1 text-xs font-bold text-suave">
-              De
-              <input type="date" min={hoje} value={inicio} onChange={(e) => setInicio(e.target.value)} className="rounded-lg border border-borda bg-superficie px-2 py-2 text-sm text-texto" />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-bold text-suave">
-              Até (opcional)
-              <input type="date" min={inicio || hoje} value={fim} onChange={(e) => setFim(e.target.value)} className="rounded-lg border border-borda bg-superficie px-2 py-2 text-sm text-texto" />
-            </label>
-          </div>
+          <CampoPeriodo
+            rotulo="Dia ou período"
+            inicio={inicio}
+            fim={fim}
+            min={hoje}
+            onChange={(i, f) => {
+              setInicio(i);
+              setFim(f && f !== i ? f : "");
+            }}
+          />
           <Botao
             variante="suave"
             disabled={!inicio || pendente}
