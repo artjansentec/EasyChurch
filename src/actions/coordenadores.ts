@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
 import * as repo from "@/db/repos/coordenadores";
+import { nomeDaPessoa, registrar } from "@/db/repos/atividades";
 import { exigirPermissao } from "@/lib/auth";
 import { gerarHash, SENHA_MINIMA } from "@/lib/senha";
 import { executar, zId } from "./resultado";
@@ -23,7 +24,7 @@ export async function salvarCoordenadorAction(input: {
   permissao: "admin" | "escala" | "consulta";
 }) {
   return executar(async () => {
-    await exigirPermissao("admin");
+    const u = await exigirPermissao("admin");
     const d = z
       .object({
         pessoaId: zId,
@@ -61,6 +62,13 @@ export async function salvarCoordenadorAction(input: {
       }
       throw e;
     }
+    // Nunca a senha: só que ela foi definida.
+    const quem = await nomeDaPessoa(d.pessoaId);
+    await registrar(
+      u,
+      "acesso",
+      `${existe ? "Alterou" : "Criou"} o acesso de ${quem} (@${d.usuario}, ${d.permissao})${existe && d.senha ? " e definiu nova senha" : ""}`,
+    );
     refresh();
   });
 }
@@ -71,6 +79,7 @@ export async function desativarCoordenadorAction(input: { id: number }) {
     const { id } = z.object({ id: zId }).parse(input);
     if (id === u.id) throw new ErroDeRegra("Você não pode desativar a si mesmo.");
     await repo.desativarCoordenador(id);
+    await registrar(u, "acesso", `Desativou o coordenador ${id}`);
     refresh();
   });
 }

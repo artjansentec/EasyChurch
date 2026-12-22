@@ -3,8 +3,9 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import * as repo from "@/db/repos/avisos";
+import { registrar } from "@/db/repos/atividades";
 import { exigirPermissao } from "@/lib/auth";
-import { chaveValida } from "@/lib/avisos";
+import { chaveValida, descreverChave } from "@/lib/avisos";
 import { executar } from "./resultado";
 
 // Checklist de avisos: qualquer coordenador marca que mandou na Comunidade; todos veem.
@@ -16,6 +17,7 @@ export async function marcarAvisoAction(input: { chave: string; enviado: boolean
     const { chave, enviado } = zChave.parse(input);
     if (enviado) await repo.marcarEnviado(chave, u.id, u.nome);
     else await repo.desmarcarEnviado(chave);
+    await registrar(u, "avisos", `${enviado ? "Marcou como enviado" : "Desmarcou"} o aviso ${descreverChave(chave)}`);
     refresh();
   });
 }

@@ -167,4 +167,5 @@ O coordenador **encaminha** a resposta para a Comunidade.
 - Evento que se repete: cada data é um evento com o mesmo `serie_id`. "Todo mês no dia 31" pula os meses sem dia 31; "5º sábado" vira "último sábado do mês". Sem data final, gera um ano (máx. 60 datas).
 - Aniversário: opcional, só "MM-DD" (sem ano), guardado no banco. Visitantes não entram na lista. Nomes nunca no banner (a rota da imagem é pública), só no texto.
 - Cópia dos dados (/api/exportar): só administrador, sem senhas/hash nem bloqueios; o arquivo tem dados pessoais e nunca vai para o GitHub.
+- Registro de atividades: só administrador vê; 90 dias; sem senhas, códigos ou motivos. Se o registro falhar, a ação continua (nunca bloqueia o uso).
 

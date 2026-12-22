@@ -5,6 +5,8 @@ import { z } from "zod";
 import { ErroDeRegra, vagasDaPessoaNoPeriodo } from "@/casos-de-uso/escala";
 import * as repo from "@/db/repos/pessoas";
 import { aniversarioValido } from "@/lib/aniversarios";
+import { nomeDaPessoa, registrar } from "@/db/repos/atividades";
+import { ddmm } from "@/lib/atividades";
 import { exigirPermissao } from "@/lib/auth";
 import { executar, zData, zId } from "./resultado";
 
@@ -58,7 +60,7 @@ export async function criarPessoaAction(
   input: z.input<typeof zPessoa> & { preferencias?: { funcaoId: number; nivel: "gosta" | "pode" | "nunca" }[] },
 ) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { preferencias, ...dados } = zPessoa
       .extend({ preferencias: z.array(z.object({ funcaoId: zId, nivel: zNivel })).max(50).optional() })
       .parse(input);
@@ -66,6 +68,7 @@ export async function criarPessoaAction(
     for (const p of preferencias ?? []) {
       if (p.nivel !== "nunca") await repo.definirPreferencia(id, p.funcaoId, p.nivel);
     }
+    await registrar(u, "pessoas", `Cadastrou ${dados.nome}`);
     refresh();
     return { id };
   });
@@ -73,9 +76,10 @@ export async function criarPessoaAction(
 
 export async function atualizarPessoaAction(input: { id: number } & z.input<typeof zPessoa>) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { id, ...resto } = zPessoa.extend({ id: zId }).parse(input);
     await repo.atualizarPessoa(id, limpar(resto));
+    await registrar(u, "pessoas", `Editou o cadastro de ${resto.nome}${resto.ativo === false ? " (inativa)" : ""}`);
     refresh();
   });
 }
@@ -87,11 +91,12 @@ export async function definirPreferenciaAction(input: {
   nivel: "gosta" | "pode" | "nunca";
 }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { pessoaId, funcaoIds, nivel } = z
       .object({ pessoaId: zId, funcaoIds: z.array(zId).min(1).max(5), nivel: zNivel })
       .parse(input);
     for (const funcaoId of funcaoIds) await repo.definirPreferencia(pessoaId, funcaoId, nivel);
+    await registrar(u, "pessoas", `Mudou uma preferência de ${await nomeDaPessoa(pessoaId)} para "${nivel}"`);
     refresh();
   });
 }
@@ -103,13 +108,16 @@ export async function adicionarIndisponibilidadeAction(input: {
   motivoInterno?: string;
 }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const d = z
       .object({ pessoaId: zId, inicio: zData, fim: zData.optional(), motivoInterno: z.string().max(200).optional() })
       .parse(input);
     const fim = d.fim ?? d.inicio;
     if (fim < d.inicio) throw new ErroDeRegra("A data final é antes da inicial.");
     const id = await repo.adicionarIndisponibilidade(d.pessoaId, d.inicio, fim, d.motivoInterno);
+    // O motivo nunca entra no registro.
+    const periodo = fim === d.inicio ? ddmm(d.inicio) : `${ddmm(d.inicio)} a ${ddmm(fim)}`;
+    await registrar(u, "pessoas", `Marcou ${await nomeDaPessoa(d.pessoaId)} indisponível em ${periodo}`);
     // Já estava escalado nesses dias? Devolve as vagas para a tela oferecer a troca.
     const conflitos = await vagasDaPessoaNoPeriodo(d.pessoaId, d.inicio, fim);
     refresh();
@@ -119,9 +127,10 @@ export async function adicionarIndisponibilidadeAction(input: {
 
 export async function removerIndisponibilidadeAction(input: { id: number }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { id } = z.object({ id: zId }).parse(input);
     await repo.removerIndisponibilidade(id);
+    await registrar(u, "pessoas", "Removeu uma data indisponível");
     refresh();
   });
 }

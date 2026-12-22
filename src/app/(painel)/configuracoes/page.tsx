@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { listarCoordenadores } from "@/db/repos/coordenadores";
 import { listarPessoas } from "@/db/repos/pessoas";
@@ -53,6 +54,17 @@ async function Conteudo() {
           </p>
         </Cartao>
       )}
+      <Cartao className="mt-6 flex flex-wrap items-center gap-4 p-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">Atividades</h2>
+          <p className="mt-1 text-sm text-suave">
+            Quem gerou ou trocou a escala, mexeu em eventos, pessoas, fundos, acessos e senhas (últimos 90 dias).
+          </p>
+        </div>
+        <Link href="/configuracoes/atividades" className={classeBotao("secundario")}>
+          Ver atividades
+        </Link>
+      </Cartao>
       <Cartao className="mt-6 flex flex-wrap items-center gap-4 p-5">
         <div className="min-w-0 flex-1">
           <h2 className="font-bold">Cópia de segurança</h2>

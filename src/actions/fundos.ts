@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
 import * as fundos from "@/casos-de-uso/fundos";
+import { registrar } from "@/db/repos/atividades";
 import { exigirPermissao } from "@/lib/auth";
 import { descricaoRecusada, type FinalidadeFundo, MAX_DESCRICAO, OCASIOES } from "@/lib/fundo-ia";
 import { executar, zId } from "./resultado";
@@ -20,7 +21,7 @@ export async function gerarFundoIAAction(input: {
   finalidade: FinalidadeFundo;
 }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { descricao, semente, finalidade } = z
       .object({
         descricao: z
@@ -35,6 +36,7 @@ export async function gerarFundoIAAction(input: {
       .parse(input);
     const r = await fundos.gerarFundoComIA(descricao, semente, finalidade);
     if (!r.pronto) return r;
+    await registrar(u, "fundos", `Gerou um fundo com IA (${finalidade})`);
     refresh();
     return r;
   });
@@ -42,7 +44,7 @@ export async function gerarFundoIAAction(input: {
 
 export async function enviarFundoAction(form: FormData) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const arquivo = form.get("arquivo");
     if (!(arquivo instanceof File) || arquivo.size === 0) throw new ErroDeRegra("Escolha uma imagem.");
     const { usarEm, origem, descricao } = z
@@ -58,6 +60,7 @@ export async function enviarFundoAction(form: FormData) {
       });
     const r = await fundos.enviarFundo(arquivo, origem, descricao);
     if (usarEm) await fundos.definirFundo(usarEm, r.id);
+    await registrar(u, "fundos", `Enviou um fundo${usarEm ? ` e usou ${usarEm === "escala" ? "na escala de domingo" : "nos eventos"}` : ""}`);
     refresh();
     return r;
   });
@@ -65,9 +68,11 @@ export async function enviarFundoAction(form: FormData) {
 
 export async function usarFundoAction(input: { tipo: "escala" | "evento"; id: number | null }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { tipo, id } = z.object({ tipo: zTipo, id: zId.nullable() }).parse(input);
     await fundos.definirFundo(tipo, id);
+    const onde = tipo === "escala" ? "da escala de domingo" : "padrão dos eventos";
+    await registrar(u, "fundos", id === null ? `Tirou o fundo ${onde}` : `Aprovou o fundo ${id} como fundo ${onde}`);
     refresh();
   });
 }
@@ -75,18 +80,20 @@ export async function usarFundoAction(input: { tipo: "escala" | "evento"; id: nu
 /** Fundo próprio de um evento (id null = volta ao padrão dos eventos). */
 export async function usarFundoNoEventoAction(input: { eventoId: number; id: number | null }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { eventoId, id } = z.object({ eventoId: zId, id: zId.nullable() }).parse(input);
     await fundos.definirFundoDoEvento(eventoId, id);
+    await registrar(u, "fundos", id === null ? `Voltou o evento ${eventoId} ao fundo padrão` : `Aprovou o fundo ${id} para o evento ${eventoId}`);
     refresh();
   });
 }
 
 export async function apagarFundoAction(input: { id: number }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { id } = z.object({ id: zId }).parse(input);
     await fundos.apagarFundo(id);
+    await registrar(u, "fundos", `Apagou o fundo ${id}`);
     refresh();
   });
 }

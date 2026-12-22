@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import * as escala from "@/casos-de-uso/escala";
+import { descreverVaga, nomeDaPessoa, pessoaNaVaga, registrar } from "@/db/repos/atividades";
+import { ddmm } from "@/lib/atividades";
 import { exigirPermissao } from "@/lib/auth";
 import { executar, zData, zId, zMes } from "./resultado";
 
@@ -10,9 +12,10 @@ import { executar, zData, zId, zMes } from "./resultado";
 
 export async function gerarEscalaAction(input: { inicio: string; fim: string }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { inicio, fim } = z.object({ inicio: zData, fim: zData }).parse(input);
     const r = await escala.gerarPeriodo(inicio, fim);
+    await registrar(u, "escala", `Gerou a escala de ${ddmm(inicio)} a ${ddmm(fim)} (${r.datas.length} domingos)`);
     refresh();
     return r;
   });
@@ -21,12 +24,13 @@ export async function gerarEscalaAction(input: { inicio: string; fim: string }) 
 /** Refaz um domingo só. Sem `refazerTravadas`, trocas e edições à mão ficam. */
 export async function refazerDomingoAction(input: { data: string; refazerTravadas?: boolean }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { data, refazerTravadas } = z
       .object({ data: zData, refazerTravadas: z.boolean().optional() })
       .parse(input);
     const r = await escala.gerarPeriodo(data, data, Date.now(), refazerTravadas ?? false);
     if (r.datas.length === 0) throw new escala.ErroDeRegra("Esse domingo já passou ou não tem culto.");
+    await registrar(u, "escala", `Refez o domingo ${ddmm(data)}${refazerTravadas ? ", inclusive as vagas travadas" : ""}`);
     refresh();
     return r;
   });
@@ -54,7 +58,9 @@ export async function registrarFaltaAction(input: { escalacaoId: number; escolhi
     const { escalacaoId, escolhidoId } = z
       .object({ escalacaoId: zId, escolhidoId: zId.optional() })
       .parse(input);
+    const vaga = await descreverVaga(escalacaoId);
     const r = await escala.registrarFalta(escalacaoId, u.id, escolhidoId);
+    await registrar(u, "escala", `Registrou falta em ${vaga}; entrou ${await pessoaNaVaga(escalacaoId)}`);
     refresh();
     return r;
   });
@@ -62,11 +68,13 @@ export async function registrarFaltaAction(input: { escalacaoId: number; escolhi
 
 export async function editarVagaAction(input: { escalacaoId: number; pessoaId: number | null }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { escalacaoId, pessoaId } = z
       .object({ escalacaoId: zId, pessoaId: zId.nullable() })
       .parse(input);
+    const vaga = await descreverVaga(escalacaoId);
     const r = await escala.editarVaga(escalacaoId, pessoaId);
+    await registrar(u, "escala", `Trocou ${vaga} por ${await nomeDaPessoa(pessoaId)}`);
     refresh();
     return r;
   });
@@ -74,14 +82,16 @@ export async function editarVagaAction(input: { escalacaoId: number; pessoaId: n
 
 export async function escalarVisitanteAction(input: { escalacaoId: number; nome: string }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { escalacaoId, nome } = z
       .object({
         escalacaoId: zId,
         nome: z.string().trim().min(2, "Informe o nome do visitante").max(60, "Nome muito longo"),
       })
       .parse(input);
+    const vaga = await descreverVaga(escalacaoId);
     const r = await escala.escalarVisitante(escalacaoId, nome);
+    await registrar(u, "escala", `Colocou o visitante ${nome} em ${vaga}`);
     refresh();
     return r;
   });
@@ -89,20 +99,22 @@ export async function escalarVisitanteAction(input: { escalacaoId: number; nome:
 
 export async function travarVagaAction(input: { escalacaoId: number; travada: boolean }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { escalacaoId, travada } = z.object({ escalacaoId: zId, travada: z.boolean() }).parse(input);
     await escala.travarVaga(escalacaoId, travada);
+    await registrar(u, "escala", `${travada ? "Travou" : "Destravou"} ${await descreverVaga(escalacaoId)}`);
     refresh();
   });
 }
 
 export async function definirCultoAction(input: { data: string; temCulto: boolean; observacao?: string }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { data, temCulto, observacao } = z
       .object({ data: zData, temCulto: z.boolean(), observacao: z.string().max(200).optional() })
       .parse(input);
     await escala.definirCulto(data, temCulto, observacao);
+    await registrar(u, "escala", temCulto ? `Marcou culto no domingo ${ddmm(data)}` : `Marcou o domingo ${ddmm(data)} sem culto`);
     refresh();
   });
 }

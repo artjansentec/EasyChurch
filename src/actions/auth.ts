@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
 import { entrar, recuperarSenha, trocarMinhaSenha } from "@/casos-de-uso/login";
+import { registrar, registrarSemRepetir } from "@/db/repos/atividades";
 import { exigirPermissao } from "@/lib/auth";
 import { SENHA_MINIMA } from "@/lib/senha";
 import { encerrarSessao } from "@/lib/session";
@@ -23,7 +24,10 @@ export async function entrarAction(_: EstadoLogin, form: FormData): Promise<Esta
     console.error(e);
     return { erro: "Não foi possível entrar agora. Tente de novo." };
   }
-  if (r === "bloqueado") return { erro: "Muitas tentativas erradas. Espere 15 minutos e tente de novo." };
+  if (r === "bloqueado") {
+    await registrarSemRepetir(usuario, "acesso", `Login bloqueado por tentativas erradas (usuário "${usuario}")`);
+    return { erro: "Muitas tentativas erradas. Espere 15 minutos e tente de novo." };
+  }
   if (r === "invalido") return { erro: "Usuário ou senha incorretos." };
   redirect("/");
 }
@@ -47,8 +51,16 @@ export async function recuperarSenhaAction(_: EstadoRecuperar, form: FormData): 
     return { erro: "Não foi possível agora. Tente de novo." };
   }
   if (r === "indisponivel") return { erro: "A recuperação não está configurada. Peça ao administrador." };
-  if (r === "bloqueado") return { erro: "Muitas tentativas erradas. Espere 15 minutos e tente de novo." };
-  if (r === "invalido") return { erro: "Usuário ou código de recuperação incorretos." };
+  // Nunca o código nem a senha; o usuário digitado entra como "quem".
+  if (r === "bloqueado") {
+    await registrarSemRepetir(usuario, "acesso", "Recuperação de senha bloqueada por excesso de tentativas");
+    return { erro: "Muitas tentativas erradas. Espere 15 minutos e tente de novo." };
+  }
+  if (r === "invalido") {
+    await registrar(usuario, "acesso", `Tentativa de recuperar a senha com dados errados (usuário "${usuario}")`);
+    return { erro: "Usuário ou código de recuperação incorretos." };
+  }
+  await registrar(usuario, "acesso", "Recuperou a senha com o código de recuperação");
   redirect("/");
 }
 
@@ -62,6 +74,7 @@ export async function trocarMinhaSenhaAction(input: { atual: string; nova: strin
       })
       .parse(input);
     if (!(await trocarMinhaSenha(u.id, atual, nova))) throw new ErroDeRegra("A senha atual não confere.");
+    await registrar(u, "acesso", "Trocou a própria senha");
   });
 }
 

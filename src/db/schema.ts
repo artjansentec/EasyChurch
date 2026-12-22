@@ -196,3 +196,22 @@ export const avisosEnviados = pgTable("avisos_enviados", {
   nome: text("nome").notNull(),
   enviadoEm: timestamp("enviado_em", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Registro de atividades: quem fez o quê (só para administradores, 90 dias).
+ * Nunca guarda senhas, códigos nem o motivo de faltas/indisponibilidades.
+ */
+export const atividades = pgTable(
+  "atividades",
+  {
+    id: serial("id").primaryKey(),
+    quando: timestamp("quando", { withTimezone: true }).notNull().defaultNow(),
+    coordenadorId: integer("coordenador_id").references(() => coordenadores.id, { onDelete: "set null" }),
+    /** Nome de quem fez (ou o usuário digitado, na recuperação de senha). */
+    quem: text("quem").notNull(),
+    /** Assunto, para o filtro: escala, pessoas, agenda, avisos, fundos, acesso. */
+    tipo: text("tipo").notNull(),
+    acao: text("acao").notNull(),
+  },
+  (t) => [index("atividades_quando_idx").on(t.quando)],
+);

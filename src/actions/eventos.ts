@@ -6,6 +6,8 @@ import { z } from "zod";
 import * as repo from "@/db/repos/eventos";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
 import { diasEntre, somarDias } from "@/domain/datas";
+import { registrar } from "@/db/repos/atividades";
+import { ddmm } from "@/lib/atividades";
 import { exigirPermissao } from "@/lib/auth";
 import { TIPOS_EVENTO } from "@/lib/eventos";
 import { datasDaRepeticao, REPETICOES } from "@/lib/repeticao";
@@ -60,11 +62,12 @@ const dataBR = (inicio: Date) => new Date(inicio.getTime() - 3 * 3_600_000).toIS
 
 export async function criarEventoAction(input: z.input<typeof zNovo>) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const d = zNovo.parse(input);
     const base = paraBanco(d);
     if (!d.repetir) {
       const id = await repo.criarEvento(base);
+      await registrar(u, "agenda", `Criou o evento "${d.titulo}" em ${ddmm(d.data)}`);
       refresh();
       return { id, quantos: 1 };
     }
@@ -80,6 +83,7 @@ export async function criarEventoAction(input: z.input<typeof zNovo>) {
         repeticao: d.repetir,
       })),
     );
+    await registrar(u, "agenda", `Criou o evento "${d.titulo}" repetido (${ids.length} datas a partir de ${ddmm(d.data)})`);
     refresh();
     return { id: ids[0], quantos: ids.length };
   });
@@ -87,7 +91,7 @@ export async function criarEventoAction(input: z.input<typeof zNovo>) {
 
 export async function atualizarEventoAction(input: { id: number; escopo?: "este" | "proximos" } & z.input<typeof zCampos>) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { id, escopo, ...resto } = zCampos.refine(okAte, msgAte).and(z.object({ id: zId, escopo: zEscopo })).parse(input);
     const atual = await repo.buscarEvento(id);
     if (!atual) throw new ErroDeRegra("Evento não encontrado.");
@@ -107,15 +111,21 @@ export async function atualizarEventoAction(input: { id: number; escopo?: "este"
         });
       }
     }
+    const serie = escopo === "proximos" && atual.serieId ? " e as próximas datas" : "";
+    await registrar(u, "agenda", `Editou o evento "${resto.titulo}" de ${ddmm(dataBR(atual.inicio))}${serie}`);
     refresh();
   });
 }
 
 export async function removerEventoAction(input: { id: number; escopo?: "este" | "proximos" }) {
   return executar(async () => {
-    await exigirPermissao("escala");
+    const u = await exigirPermissao("escala");
     const { id, escopo } = z.object({ id: zId, escopo: zEscopo }).parse(input);
     const atual = await repo.buscarEvento(id);
+    if (atual) {
+      const serie = escopo === "proximos" && atual.serieId ? " e as próximas datas" : "";
+      await registrar(u, "agenda", `Apagou o evento "${atual.titulo}" de ${ddmm(dataBR(atual.inicio))}${serie}`);
+    }
     if (escopo === "proximos" && atual?.serieId) await repo.removerDaSerie(atual.serieId, atual.inicio);
     else await repo.removerEvento(id);
     refresh();

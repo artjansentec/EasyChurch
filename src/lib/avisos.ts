@@ -76,3 +76,14 @@ export function proximosAvisos(a: {
   }
   return lista.sort((x, y) => x.data.localeCompare(y.data) || (x.tipo === "escala" ? -1 : 1));
 }
+
+/** Chave em português para o registro de atividades ("lembrete do evento 12 (7 dias antes)"). */
+export function descreverChave(chave: string): string {
+  const esc = /^escala:\d{4}-(\d{2})-(\d{2})$/.exec(chave);
+  if (esc) return `da escala de ${esc[2]}/${esc[1]}`;
+  const ev = /^ev:(\d+):(\d+)$/.exec(chave);
+  if (ev) return ev[2] === "0" ? `do evento ${ev[1]} (no dia)` : `do evento ${ev[1]} (${ev[2]} dias antes)`;
+  const an = /^aniv:(\d{4})-(\d{2})$/.exec(chave);
+  if (an) return `dos aniversariantes de ${an[2]}/${an[1]}`;
+  return chave;
+}
