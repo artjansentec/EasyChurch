@@ -75,6 +75,7 @@ export type FinalidadeFundo =
   | "viagem"
   | "jovens"
   | "bazar"
+  | "oracao"
   | "evangelizacao"
   | "evento";
 
@@ -160,6 +161,17 @@ export const OCASIOES: Record<FinalidadeFundo, Ocasiao> = {
       "Mesas do bazar": "market tables with folded clothes, books, toys and handmade crafts under colorful bunting flags",
       "Bonequinhos no bazar": "happy cartoon figures shopping at cheerful market stalls with bunting flags",
       "Bolos e doces": "homemade cakes and sweets on a table with a checkered tablecloth",
+    },
+  },
+  oracao: {
+    rotulo: "Grupo de oração",
+    banner: "evento",
+    abertura: "Background artwork for a small Christian prayer group meeting. Calm, intimate, warm and peaceful, soft evening light, modest, suitable for everyone.",
+    resumo: "Grupo de oração: calmo, acolhedor, luz suave, clima de casa.",
+    sugestoes: {
+      "Sala acolhedora": "a cozy living room with a small circle of chairs, an open Bible on a coffee table and a warm lamp",
+      "Vela e Bíblia": "a lit candle beside an open Bible on a wooden table, soft warm light in the evening",
+      "Bonequinhos orando": "happy cartoon figures sitting in a circle with heads bowed in prayer, soft warm light",
     },
   },
   evangelizacao: {
