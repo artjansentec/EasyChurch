@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { listarCoordenadores } from "@/db/repos/coordenadores";
 import { listarPessoas } from "@/db/repos/pessoas";
-import { Cabecalho, Carregando, Cartao, Selo } from "@/components/ui";
+import { Cabecalho, Carregando, Cartao, classeBotao, Selo } from "@/components/ui";
 import { exigirLogin, temPermissao } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { codigoFraco } from "@/lib/recuperacao";
@@ -53,6 +53,19 @@ async function Conteudo() {
           </p>
         </Cartao>
       )}
+      <Cartao className="mt-6 flex flex-wrap items-center gap-4 p-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">Cópia de segurança</h2>
+          <p className="mt-1 text-sm text-suave">
+            Baixa um .zip com uma planilha (CSV) por assunto: pessoas, preferências, indisponibilidades, escalas, eventos…
+            Abre no Excel e no Google Planilhas. Tem dados pessoais: guarde em local seguro. Senhas não vão.
+          </p>
+        </div>
+        {/* Link comum (não <Link>): é um arquivo para baixar, não uma página. */}
+        <a href="/api/exportar" download className={classeBotao("secundario")}>
+          Baixar cópia dos dados
+        </a>
+      </Cartao>
       <Cartao className="mt-6 p-5">
         <h2 className="font-bold">Coordenadores</h2>
         <ul className="mt-3">
