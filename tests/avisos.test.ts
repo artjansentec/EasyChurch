@@ -27,7 +27,18 @@ describe("próximos avisos", () => {
   it("só aceita chaves conhecidas", () => {
     expect(chaveValida("escala:2027-01-10")).toBe(true);
     expect(chaveValida("ev:4:7")).toBe(true);
+    expect(chaveValida("aniv:2027-01")).toBe(true);
+    expect(chaveValida("aniv:2027-13")).toBe(false);
     expect(chaveValida("qualquer coisa")).toBe(false);
     expect(chaveValida("ev:4:7; drop")).toBe(false);
+  });
+
+  it("aniversariantes: dia 1º do mês, e o do mês atual até o dia 7", () => {
+    const base = { escala: { data: "2027-01-10", pronto: true }, eventos: [], lembretes: [] };
+    const meses = [{ mes: "2027-01", nome: "janeiro" }, { mes: "2027-02", nome: "fevereiro" }];
+    const cedo = proximosAvisos({ ...base, hoje: "2027-01-05", aniversarios: meses }).filter((a) => a.tipo === "aniversario");
+    expect(cedo.map((a) => `${a.data} ${a.chave}`)).toEqual(["2027-01-05 aniv:2027-01", "2027-02-01 aniv:2027-02"]);
+    const tarde = proximosAvisos({ ...base, hoje: "2027-01-20", aniversarios: meses }).filter((a) => a.tipo === "aniversario");
+    expect(tarde.map((a) => a.chave)).toEqual(["aniv:2027-02"]);
   });
 });

@@ -33,6 +33,8 @@ export const pessoas = pgTable("pessoas", {
   ativo: boolean("ativo").notNull().default(true),
   /** Visitante (ex.: quem veio trazer a Mensagem): não entra na geração nem na lista de Pessoas. */
   visitante: boolean("visitante").notNull().default(false),
+  /** Aniversário sem ano: "MM-DD" (src/lib/aniversarios.ts). Opcional. */
+  aniversario: text("aniversario"),
   criadoEm: criadoEm(),
 });
 

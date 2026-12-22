@@ -196,7 +196,7 @@ export function FundosBanner({
         <h3 className="font-bold">
           Fundo do banner{" "}
           <span className="font-normal text-suave">
-            · {eventoAlvo ? eventoAlvo.titulo : "Escala de domingo"}
+            · {eventoAlvo ? eventoAlvo.titulo : alvo === "evento" ? "Padrão dos eventos e aniversariantes" : "Escala de domingo"}
           </span>
         </h3>
         <p className="mt-1 text-xs text-suave">

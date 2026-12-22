@@ -27,5 +27,5 @@ async function Formulario() {
     return <p className="text-sm text-suave">Você não tem permissão para cadastrar pessoas.</p>;
   }
   const grupos = agruparFuncoes(await listarFuncoes()).map((g) => ({ ids: g.ids, nome: g.nome }));
-  return <FormPessoa grupos={grupos} inicial={{ nome: "", apelido: "", telefone: "", email: "", ativo: true }} />;
+  return <FormPessoa grupos={grupos} inicial={{ nome: "", apelido: "", telefone: "", email: "", ativo: true, aniversario: "" }} />;
 }

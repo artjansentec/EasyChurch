@@ -7,7 +7,9 @@ import { Banner } from "@/components/banner";
 import { BotaoCompartilhar } from "@/components/avisos/compartilhar";
 import { MarcarEnviado } from "@/components/avisos/marcar-enviado";
 import { enviadosEntre } from "@/db/repos/avisos";
-import { chaveEscala, chaveLembrete, proximosAvisos, textoDoLembrete } from "@/lib/avisos";
+import { aniversariantesDoMes, nomeDoMes, textoAniversariantes } from "@/lib/aniversarios";
+import { chaveAniversarios, chaveEscala, chaveLembrete, proximosAvisos, textoDoLembrete } from "@/lib/avisos";
+import { listarPessoas } from "@/db/repos/pessoas";
 import { EscolhaBanner } from "@/components/avisos/escolha-banner";
 import { FundosBanner } from "@/components/fundos-banner";
 import { chamadaDoEvento, periodoDoEvento, quandoDoEvento, textoDoEvento } from "@/lib/eventos";
@@ -102,13 +104,21 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
   const usuario = await exigirLogin();
   const { banner: pedido, lembrete: pedidoLembrete } = await searchParams;
   const hoje = hojeBrasilia();
-  const [escala, proximos, fundos, emUso] = await Promise.all([
+  const [escala, proximos, fundos, emUso, pessoas] = await Promise.all([
     escalaDoDomingo(),
     // Eventos dos próximos 6 meses: dá para escolher o fundo de cada um com antecedência.
     listarEventos(new Date(`${hoje}T00:00:00-03:00`), new Date(`${somarDias(hoje, 183)}T00:00:00-03:00`)),
     listarFundos(),
     fundosEmUso(),
+    listarPessoas(),
   ]);
+
+  // Aniversariantes deste mês e do próximo (só quem preencheu o dia e o mês no cadastro).
+  const mesesAniv = [hoje.slice(0, 7), somarMeses(hoje.slice(0, 7), 1)].map((mes) => {
+    const n = Number(mes.slice(5, 7));
+    const lista = aniversariantesDoMes(pessoas, n);
+    return { mes, n, nome: nomeDoMes(n), lista, texto: textoAniversariantes(n, lista) };
+  }).filter((m) => m.lista.length > 0);
 
   const limite = new Date(`${somarDias(hoje, 31)}T00:00:00-03:00`);
   const eventos = proximos.filter((e) => e.inicio < limite);
@@ -119,17 +129,25 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
     escala: { data: escala.data, pronto: !!escala.texto },
     eventos: eventos.map((e) => ({ id: e.id, titulo: e.titulo, dia: diaBR(e.inicio), hora: horaBR(e.inicio) })),
     lembretes: IGREJA.lembretesEvento,
+    aniversarios: mesesAniv.map((m) => ({ mes: m.mes, nome: m.nome })),
   }).slice(0, 8);
 
   // Banner mostrado: o da escala de domingo ou o de um evento (?banner=ev:ID).
   const idEvento = typeof pedido === "string" && pedido.startsWith("ev:") ? Number(pedido.slice(3)) : NaN;
   const evento = proximos.find((e) => e.id === idEvento);
+  const aniv = typeof pedido === "string" && pedido.startsWith("aniv:") ? mesesAniv.find((m) => `aniv:${m.mes}` === pedido) : undefined;
   const fundoDoEvento = evento ? (evento.fundoId ?? emUso.evento) : null;
   // Aberto pela lista de avisos: "faltam 7 dias" em cima do texto (?lembrete=7).
   const lembrete =
     evento && typeof pedidoLembrete === "string" && /^\d{1,3}$/.test(pedidoLembrete) ? Number(pedidoLembrete) : null;
   // Chave do aviso aberto, para "Marcar como enviado" (o evento escolhido no seletor não é um aviso da lista).
-  const chaveAtual = evento ? (lembrete !== null ? chaveLembrete(evento.id, lembrete) : null) : chaveEscala(escala.data);
+  const chaveAtual = aniv
+    ? chaveAniversarios(aniv.mes)
+    : evento
+      ? lembrete !== null
+        ? chaveLembrete(evento.id, lembrete)
+        : null
+      : chaveEscala(escala.data);
   const enviados = await enviadosEntre([...new Set([...avisos.map((a) => a.chave), ...(chaveAtual ? [chaveAtual] : [])])]);
   const quemEnviou = (chave: string) => {
     const e = enviados.find((x) => x.chave === chave);
@@ -138,7 +156,16 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
     return `${e.nome} ${dia === hoje ? "" : `em ${formatarBR(dia).slice(0, 5)} `}às ${horaBR(e.enviadoEm)}`;
   };
   const podeMarcar = temPermissao(usuario, "escala");
-  const banner = evento ? (
+  const banner = aniv ? (
+    <Banner
+      grande
+      chamada="Aniversariantes"
+      titulo={aniv.nome.replace(/^./, (c) => c.toUpperCase())}
+      quando="Parabéns e muitas bênçãos!"
+      rodape={IGREJA.nome}
+      fundoUrl={emUso.evento ? `/api/banner/fundo/${emUso.evento}` : null}
+    />
+  ) : evento ? (
     <Banner
       grande
       chamada={chamadaDoEvento(evento.tipo)}
@@ -157,8 +184,16 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
       fundoUrl={emUso.escala ? `/api/banner/fundo/${emUso.escala}` : null}
     />
   );
-  const urlBanner = evento ? `/api/banner/evento/${evento.id}` : `/api/banner/escala/${escala.data}`;
-  const nomeBanner = evento ? `evento-${evento.id}.png` : `escala-${escala.data}.png`;
+  const urlBanner = aniv
+    ? `/api/banner/aniversariantes/${aniv.mes.slice(5, 7)}`
+    : evento
+      ? `/api/banner/evento/${evento.id}`
+      : `/api/banner/escala/${escala.data}`;
+  const nomeBanner = aniv
+    ? `aniversariantes-${aniv.mes}.png`
+    : evento
+      ? `evento-${evento.id}.png`
+      : `escala-${escala.data}.png`;
   const textoEvento = evento
     ? textoDoEvento({
         titulo: evento.titulo,
@@ -168,7 +203,13 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
         descricao: evento.descricao,
       })
     : null;
-  const texto = textoEvento ? (lembrete !== null ? textoDoLembrete(lembrete, textoEvento) : textoEvento) : escala.texto;
+  const texto = aniv
+    ? aniv.texto
+    : textoEvento
+      ? lembrete !== null
+        ? textoDoLembrete(lembrete, textoEvento)
+        : textoEvento
+      : escala.texto;
   const baixar = (
     <a href={urlBanner} download={nomeBanner} className={classeBotao("secundario")}>
       Baixar banner
@@ -176,9 +217,14 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
   );
   const escolha = (
     <EscolhaBanner
-      atual={evento ? `ev:${evento.id}` : "escala"}
+      atual={aniv ? `aniv:${aniv.mes}` : evento ? `ev:${evento.id}` : "escala"}
       opcoes={[
         { value: "escala", label: "Escala de domingo", detalhe: formatarBR(escala.data).slice(0, 5) },
+        ...mesesAniv.map((m) => ({
+          value: `aniv:${m.mes}`,
+          label: `Aniversariantes de ${m.nome}`,
+          detalhe: m.lista.length === 1 ? "1 pessoa" : `${m.lista.length} pessoas`,
+        })),
         ...proximos.map((e) => ({
           value: `ev:${e.id}`,
           label: e.titulo,
@@ -225,8 +271,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
           {temPermissao(usuario, "escala") && (
             <Cartao className="p-5">
               <FundosBanner
-                key={evento ? `ev:${evento.id}` : "escala"}
-                alvo={evento ? `ev:${evento.id}` : "escala"}
+                key={aniv ? "evento" : evento ? `ev:${evento.id}` : "escala"}
+                alvo={aniv ? "evento" : evento ? `ev:${evento.id}` : "escala"}
                 fundos={fundos}
                 emUso={emUso}
                 eventos={proximos.map((e) => ({
@@ -255,7 +301,11 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
             <ul className="mt-3">
               {avisos.map((a) => {
                 const href =
-                  a.tipo === "escala" ? "/avisos?banner=escala" : `/avisos?banner=ev:${a.eventoId}&lembrete=${a.dias}`;
+                  a.tipo === "escala"
+                    ? "/avisos?banner=escala"
+                    : a.tipo === "aniversario"
+                      ? `/avisos?banner=aniv:${a.mes}`
+                      : `/avisos?banner=ev:${a.eventoId}&lembrete=${a.dias}`;
                 const aberto = a.chave === chaveAtual;
                 return (
                   <li

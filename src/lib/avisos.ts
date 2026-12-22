@@ -6,14 +6,19 @@ import { somarDias } from "@/domain/datas";
 export type Aviso =
   | { tipo: "escala"; data: string; chave: string; texto: string; pronto: boolean }
   /** `dias`: quantos dias antes do evento (0 = no dia). */
-  | { tipo: "evento"; data: string; chave: string; texto: string; eventoId: number; dias: number };
+  | { tipo: "evento"; data: string; chave: string; texto: string; eventoId: number; dias: number }
+  /** `mes`: "2027-01". */
+  | { tipo: "aniversario"; data: string; chave: string; texto: string; mes: string };
 
 export const chaveEscala = (domingo: string) => `escala:${domingo}`;
 export const chaveLembrete = (eventoId: number, dias: number) => `ev:${eventoId}:${dias}`;
+export const chaveAniversarios = (mes: string) => `aniv:${mes}`;
 
 /** Chave válida para gravar (não aceita qualquer texto vindo do navegador). */
 export function chaveValida(chave: string): boolean {
-  return /^escala:\d{4}-\d{2}-\d{2}$/.test(chave) || /^ev:\d{1,9}:\d{1,3}$/.test(chave);
+  return (
+    /^escala:\d{4}-\d{2}-\d{2}$/.test(chave) || /^ev:\d{1,9}:\d{1,3}$/.test(chave) || /^aniv:\d{4}-(0[1-9]|1[0-2])$/.test(chave)
+  );
 }
 
 /** Primeira linha da mensagem de lembrete. */
@@ -37,6 +42,8 @@ export function proximosAvisos(a: {
   escala: { data: string; pronto: boolean };
   eventos: { id: number; titulo: string; dia: string; hora: string }[];
   lembretes: readonly number[];
+  /** Meses com aniversariantes ("2027-01") e o nome do mês. */
+  aniversarios?: { mes: string; nome: string }[];
 }): Aviso[] {
   const lista: Aviso[] = [
     {
@@ -60,6 +67,12 @@ export function proximosAvisos(a: {
         texto: dias === 0 ? `${e.titulo} · hoje às ${e.hora}` : dias === 1 ? `${e.titulo} (amanhã)` : `Lembrete: ${e.titulo} (${dias} dias)`,
       });
     }
+  }
+  // Aniversariantes: no dia 1º do mês; o do mês atual continua na lista até o dia 7.
+  for (const m of a.aniversarios ?? []) {
+    const primeiro = `${m.mes}-01`;
+    const data = primeiro >= a.hoje ? primeiro : a.hoje <= `${m.mes}-07` ? a.hoje : null;
+    if (data) lista.push({ tipo: "aniversario", data, chave: chaveAniversarios(m.mes), texto: `Aniversariantes de ${m.nome}`, mes: m.mes });
   }
   return lista.sort((x, y) => x.data.localeCompare(y.data) || (x.tipo === "escala" ? -1 : 1));
 }

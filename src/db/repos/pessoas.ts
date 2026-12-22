@@ -8,6 +8,7 @@ export interface DadosPessoa {
   telefone?: string | null;
   email?: string | null;
   ativo?: boolean;
+  aniversario?: string | null;
 }
 
 /** Pessoas da igreja (sem os visitantes). */

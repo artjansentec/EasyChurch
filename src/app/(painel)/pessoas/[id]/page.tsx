@@ -81,6 +81,7 @@ async function Conteudo({ params }: { params: PageProps<"/pessoas/[id]">["params
             telefone: pessoa.telefone ?? "",
             email: pessoa.email ?? "",
             ativo: pessoa.ativo,
+            aniversario: pessoa.aniversario ?? "",
           }}
         />
       </section>

@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { ErroDeRegra, vagasDaPessoaNoPeriodo } from "@/casos-de-uso/escala";
 import * as repo from "@/db/repos/pessoas";
+import { aniversarioValido } from "@/lib/aniversarios";
 import { exigirPermissao } from "@/lib/auth";
 import { executar, zData, zId } from "./resultado";
 
@@ -20,6 +21,8 @@ const zPessoa = z.object({
     .optional(),
   email: z.union([z.literal(""), z.string().trim().toLowerCase().email("E-mail inválido")]).optional(),
   ativo: z.boolean().optional(),
+  /** "MM-DD" ou "" (sem aniversário). */
+  aniversario: z.union([z.literal(""), z.string().refine(aniversarioValido, "Data de aniversário inválida")]).optional(),
 });
 
 function limpar(d: z.infer<typeof zPessoa>) {
@@ -29,6 +32,7 @@ function limpar(d: z.infer<typeof zPessoa>) {
     telefone: d.telefone || null,
     email: d.email || null,
     ativo: d.ativo ?? true,
+    aniversario: d.aniversario || null,
   };
 }
 
