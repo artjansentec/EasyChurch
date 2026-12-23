@@ -187,6 +187,13 @@ export const fundosBanner = pgTable("fundos_banner", {
   criadoEm: criadoEm(),
 });
 
+/** Mensagens do WhatsApp já respondidas: a Meta pode reenviar a mesma, e o bot não pode responder duas vezes. */
+export const mensagensBot = pgTable("mensagens_bot", {
+  /** Id da mensagem na Meta (wamid). Sem o texto nem o número. */
+  id: text("id").primaryKey(),
+  recebidaEm: timestamp("recebida_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** Checklist de "Próximos avisos": quem marcou como enviado e quando (src/lib/avisos.ts). */
 export const avisosEnviados = pgTable("avisos_enviados", {
   /** "escala:2027-01-10" ou "ev:12:7" (evento 12, 7 dias antes). */

@@ -99,10 +99,11 @@ export async function escalaDoDomingo(data: DataISO = proximoDomingo(hojeBrasili
   };
 }
 
-/** Escala de um mês ("2027-01"). */
-export async function escalaDoMes(mes: string) {
-  const inicio = primeiroDiaDoMes(`${mes}-01`);
-  const fim = ultimoDiaDoMes(inicio);
+/** Escala de um mês ("2027-01"). Com `desde`, só os domingos a partir dessa data (o bot não manda os que já passaram). */
+export async function escalaDoMes(mes: string, desde?: DataISO) {
+  const primeiro = primeiroDiaDoMes(`${mes}-01`);
+  const fim = ultimoDiaDoMes(primeiro);
+  const inicio = desde && desde > primeiro ? desde : primeiro;
   const [contexto, escalacoes, datas] = await Promise.all([
     carregarContexto(),
     repo.listarEscalacoes(inicio, fim),

@@ -13,7 +13,7 @@ import { listarPessoas } from "@/db/repos/pessoas";
 import { ehFormato, type Formato, FORMATOS, nomeComFormato, sufixoFormato } from "@/lib/formatos";
 import { EscolhaBanner } from "@/components/avisos/escolha-banner";
 import { FundosBanner } from "@/components/fundos-banner";
-import { chamadaDoEvento, periodoDoEvento, quandoDoEvento, textoDoEvento } from "@/lib/eventos";
+import { chamadaDoEvento, diaBR, horaBR, periodoDoEvento, quandoDoEvento, textoDoEvento } from "@/lib/eventos";
 import { BotaoCopiar } from "@/components/escala/botoes";
 import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, cx, Selo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
@@ -96,10 +96,6 @@ function semanaDoAno(d: string) {
   return Math.ceil(((x.getTime() - inicio) / 86_400_000 + 1) / 7);
 }
 
-const diaBR = (d: Date) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-const horaBR = (d: Date) =>
-  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(d).replace(":00", "h").replace(":", "h");
 
 async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["searchParams"] }) {
   const usuario = await exigirLogin();

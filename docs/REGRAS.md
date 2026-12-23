@@ -126,13 +126,18 @@ Grato a todos!
 
 | Comando | Resposta |
 |---|---|
-| `escala` | Escala do próximo domingo + banner |
-| `mês` | Escala do mês |
-| `avisos` | Avisos e eventos da semana + banner |
-| `falta Nome` | Troca pelo backup e devolve o aviso para o substituto |
-| `gerar` | Gera a escala dos próximos meses |
+| `escala` | Escala do próximo domingo + banner (e avisa se alguém marcou que não pode) |
+| `mês` | Domingos que faltam no mês (e o mês seguinte, se só falta um) |
+| `avisos` | Eventos dos próximos 7 dias ("faltam N dias") e aniversariantes, cada um com banner |
+| `falta Nome` ou `falta Nome 10/01` | Troca pelo backup (próximo domingo ou o domingo dito) e devolve o aviso para o substituto, sem o motivo |
+| `gerar` | Gera a escala até o fim do terceiro mês |
+| qualquer outra | Lista de comandos |
 
-O coordenador **encaminha** a resposta para a Comunidade.
+- Quem tem a permissão **Só consulta** usa `escala`, `mês` e `avisos`; `falta` e `gerar` exigem **Mexe na escala**.
+- O nome em `falta` vale pelo nome, apelido ou começo das palavras ("joao" acha "João Silva"). Se bater em mais de uma pessoa, o bot pede o nome completo.
+- O número vale com ou sem o nono dígito do celular. Mensagem repetida pela Meta é respondida uma vez só.
+
+O coordenador **encaminha** a resposta para a Comunidade. Passo a passo para ligar: `docs/WHATSAPP.md`.
 
 ## 8. Custo zero
 

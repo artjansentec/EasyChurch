@@ -4,6 +4,7 @@ import { listarCoordenadores } from "@/db/repos/coordenadores";
 import { listarPessoas } from "@/db/repos/pessoas";
 import { Cabecalho, Carregando, Cartao, classeBotao, Selo } from "@/components/ui";
 import { exigirLogin, temPermissao } from "@/lib/auth";
+import { botConfigurado } from "@/integracoes/whatsapp";
 import { env } from "@/lib/env";
 import { codigoFraco } from "@/lib/recuperacao";
 import { FormCoordenador } from "./form-coordenador";
@@ -17,6 +18,8 @@ export default function PaginaConfiguracoes() {
     </Suspense>
   );
 }
+
+const VARIAVEIS_BOT = ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN"] as const;
 
 const PERMISSAO = { admin: "Administrador", escala: "Mexe na escala", consulta: "Só consulta" } as const;
 
@@ -37,6 +40,7 @@ async function Conteudo() {
     );
   }
   const [coordenadores, pessoas] = await Promise.all([listarCoordenadores(), listarPessoas()]);
+  const comTelefone = coordenadores.filter((c) => c.ativo && c.telefoneWhatsapp).length;
 
   return (
     <div className="max-w-3xl">
@@ -77,6 +81,31 @@ async function Conteudo() {
         <a href="/api/exportar" download className={classeBotao("secundario")}>
           Baixar cópia dos dados
         </a>
+      </Cartao>
+      <Cartao className="mt-6 p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-bold">Bot do WhatsApp</h2>
+          <Selo tom={botConfigurado() ? "verde" : "neutro"}>{botConfigurado() ? "Ligado" : "Falta configurar"}</Selo>
+        </div>
+        <p className="mt-1 text-sm text-suave">
+          Os coordenadores mandam <b className="text-texto">escala</b>, <b className="text-texto">mês</b>,{" "}
+          <b className="text-texto">avisos</b>, <b className="text-texto">falta Nome</b> ou{" "}
+          <b className="text-texto">gerar</b> para o número do bot. Ele só responde a quem tem o WhatsApp
+          cadastrado abaixo ({comTelefone === 1 ? "1 coordenador" : `${comTelefone} coordenadores`} hoje).
+        </p>
+        <ul className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
+          {VARIAVEIS_BOT.map((v) => (
+            <li key={v} className="flex items-center gap-2">
+              <span aria-hidden className={env()[v] ? "text-verde" : "text-suave"}>{env()[v] ? "✓" : "○"}</span>
+              <code className={env()[v] ? "text-texto" : "text-suave"}>{v}</code>
+              <span className="sr-only">{env()[v] ? "criada" : "falta criar"}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm text-suave">
+          Endereço do webhook para colar na Meta:{" "}
+          <code className="break-all text-texto">{env().APP_URL}/api/whatsapp</code>
+        </p>
       </Cartao>
       <Cartao className="mt-6 p-5">
         <h2 className="font-bold">Coordenadores</h2>

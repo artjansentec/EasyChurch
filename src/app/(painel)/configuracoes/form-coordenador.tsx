@@ -94,7 +94,7 @@ export function FormCoordenador({
         />
       </label>
       <label className="flex flex-col gap-1 text-xs font-bold text-suave">
-        WhatsApp do bot (com DDI)
+        WhatsApp para usar o bot (com DDI)
         <input value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="5531999999999" inputMode="tel" className={campo} />
       </label>
       <div className="flex items-center gap-3 sm:col-span-2">

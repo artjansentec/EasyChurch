@@ -56,16 +56,16 @@ Decisão (18/12/2026): sem conta Google conectada e sem e-mail automático. O co
 - ✅ Fundo do banner por IA grátis (Pollinations) ou imagem enviada; guardado no banco; um fundo para a escala e outro para os eventos
 - ✅ Fundo da IA só entra no banner depois de aprovado; filtro de conteúdo, pedido só de paisagem e descrições com pessoas recusadas
 - ✅ Brief fixo da igreja em todo pedido (culto ou evento), descrição de até 400 letras
-- ⏳ Talvez: traduzir a descrição para inglês antes de mandar (a IA entende melhor), sem custo → [#10](https://github.com/artjansentec/EasyChurch/issues/10)
 
 ## Fase 4: bot do WhatsApp
 
 Acompanhamento: [#16](https://github.com/artjansentec/EasyChurch/issues/16)
 
 - ✅ Interpretação dos comandos (`escala`, `mês`, `avisos`, `falta Nome`, `gerar`)
-- 🙋 Escolher o número do bot (fixo ou chip) e criar o app na Meta
-- ⏳ Webhook `/api/whatsapp` com verificação de assinatura e números autorizados
-- ⏳ Respostas com texto + banner
+- 🙋 Escolher o número do bot (fixo ou chip), criar o app na Meta e as 4 variáveis na Vercel: passo a passo em [`docs/WHATSAPP.md`](docs/WHATSAPP.md)
+- 🙋 Cadastrar o WhatsApp de cada coordenador em Configurações
+- ✅ Webhook `/api/whatsapp` com verificação de assinatura e números autorizados (com ou sem o nono dígito)
+- ✅ Respostas com texto + banner (`escala`, `mês`, `avisos`, `falta Nome`, `gerar`)
 
 ---
 
@@ -74,27 +74,25 @@ Acompanhamento: [#16](https://github.com/artjansentec/EasyChurch/issues/16)
 Ideias levantadas em 21/12/2026. Cada uma tem contexto e "pronto quando" na issue.
 
 **Segurança e dados**
-- ⏳ [#1](https://github.com/artjansentec/EasyChurch/issues/1) Esqueci a senha: só para administradores
-- ⏳ [#2](https://github.com/artjansentec/EasyChurch/issues/2) Registro de atividades (quem fez o quê)
-- ⏳ [#3](https://github.com/artjansentec/EasyChurch/issues/3) Exportar os dados (cópia de segurança)
+- ✅ [#1](https://github.com/artjansentec/EasyChurch/issues/1) Esqueci a senha: só para administradores
+- ✅ [#2](https://github.com/artjansentec/EasyChurch/issues/2) Registro de atividades (quem fez o quê)
+- ✅ [#3](https://github.com/artjansentec/EasyChurch/issues/3) Exportar os dados (cópia de segurança)
 
 **Escala**
-- ⏳ [#4](https://github.com/artjansentec/EasyChurch/issues/4) Relatório de equilíbrio: quantas vezes cada pessoa serviu
-- ⏳ [#5](https://github.com/artjansentec/EasyChurch/issues/5) Imprimir ou salvar a escala do mês em PDF
-- ⏳ [#6](https://github.com/artjansentec/EasyChurch/issues/6) Ao marcar data indisponível, avisar se a pessoa já está escalada
+- ✅ [#4](https://github.com/artjansentec/EasyChurch/issues/4) Relatório de equilíbrio: quantas vezes cada pessoa serviu
+- ✅ [#5](https://github.com/artjansentec/EasyChurch/issues/5) Imprimir ou salvar a escala do mês em PDF
+- ✅ [#6](https://github.com/artjansentec/EasyChurch/issues/6) Ao marcar data indisponível, avisar se a pessoa já está escalada
 
 **Agenda**
-- ⏳ [#7](https://github.com/artjansentec/EasyChurch/issues/7) Eventos de vários dias (acampamento, viagem)
-- ⏳ [#8](https://github.com/artjansentec/EasyChurch/issues/8) Eventos que se repetem (ex.: liga de jovens todo sábado)
+- ✅ [#7](https://github.com/artjansentec/EasyChurch/issues/7) Eventos de vários dias (acampamento, viagem)
+- ✅ [#8](https://github.com/artjansentec/EasyChurch/issues/8) Eventos que se repetem (ex.: liga de jovens todo sábado)
 
 **Avisos e banners**
-- ⏳ [#9](https://github.com/artjansentec/EasyChurch/issues/9) Avisos do dia: abrir o aviso certo e marcar como enviado
-- ⏳ [#10](https://github.com/artjansentec/EasyChurch/issues/10) Traduzir a descrição do fundo para inglês antes de gerar
-- ⏳ [#11](https://github.com/artjansentec/EasyChurch/issues/11) Banner também em formato de status (vertical) e quadrado
-- ⏳ [#17](https://github.com/artjansentec/EasyChurch/issues/17) Aniversariantes do mês nos Avisos
+- ✅ [#9](https://github.com/artjansentec/EasyChurch/issues/9) Avisos do dia: abrir o aviso certo e marcar como enviado
+- ✅ [#11](https://github.com/artjansentec/EasyChurch/issues/11) Banner também em formato de status (vertical) e quadrado
+- ✅ [#17](https://github.com/artjansentec/EasyChurch/issues/17) Aniversariantes do mês nos Avisos
 
 **Qualidade e app**
-- ⏳ [#12](https://github.com/artjansentec/EasyChurch/issues/12) Páginas de erro e de página não encontrada
-- ⏳ [#13](https://github.com/artjansentec/EasyChurch/issues/13) Instalar no celular como aplicativo (PWA)
-- ⏳ [#14](https://github.com/artjansentec/EasyChurch/issues/14) Aviso automático se o site cair
-- ⏳ [#15](https://github.com/artjansentec/EasyChurch/issues/15) Testes de ponta a ponta no CI
+- ✅ [#12](https://github.com/artjansentec/EasyChurch/issues/12) Páginas de erro e de página não encontrada
+- ✅ [#13](https://github.com/artjansentec/EasyChurch/issues/13) Instalar no celular como aplicativo (PWA)
+- ✅ [#14](https://github.com/artjansentec/EasyChurch/issues/14) Aviso automático se o site cair

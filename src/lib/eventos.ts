@@ -58,3 +58,11 @@ export function textoDoEvento(e: {
     .filter((l) => l !== null)
     .join("\n");
 }
+
+/** Data no fuso de Brasília (AAAA-MM-DD) de um horário do banco. */
+export const diaBR = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
+/** "19h" ou "19h30" no fuso de Brasília. */
+export const horaBR = (d: Date) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(d).replace(":00", "h").replace(":", "h");

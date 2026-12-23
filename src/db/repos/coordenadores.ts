@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema as s } from "../client";
 
 const colunas = {
@@ -83,10 +83,11 @@ export async function coordenadorDaPessoa(pessoaId: number) {
   return c;
 }
 
-/** Usado pelo bot: só números autorizados recebem resposta. */
-export async function coordenadorPorTelefone(telefone: string) {
+/** Usado pelo bot: só números autorizados recebem resposta. `telefones`: formas do mesmo número. */
+export async function coordenadorPorTelefone(telefones: string[]) {
+  if (telefones.length === 0) return undefined;
   const [c] = await base().where(
-    and(eq(s.coordenadores.telefoneWhatsapp, telefone), eq(s.coordenadores.ativo, true)),
+    and(inArray(s.coordenadores.telefoneWhatsapp, telefones), eq(s.coordenadores.ativo, true)),
   );
   return c;
 }

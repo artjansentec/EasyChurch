@@ -64,7 +64,8 @@ export function textoEscalaDoMes(args: {
     return [`*${formatarBR(data)}*`, ...linhas].join("\n");
   });
 
-  return ["📅 *Escala do mês*", "", blocos.join("\n\n")].join("\n");
+  const titulo = datas.length ? `Escala de ${mesPorExtenso([...datas].sort()[0])}` : "Escala do mês";
+  return [`📅 *${titulo}*`, "", blocos.join("\n\n")].join("\n");
 }
 
 /**

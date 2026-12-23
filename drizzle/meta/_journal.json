@@ -85,6 +85,13 @@
       "when": 1797968715685,
       "tag": "0011_atividades",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798049517892,
+      "tag": "0012_mensagens_bot",
+      "breakpoints": true
     }
   ]
 }

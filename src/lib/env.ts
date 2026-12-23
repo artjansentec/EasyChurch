@@ -19,6 +19,8 @@ const esquema = z.object({
   WHATSAPP_PHONE_ID: z.string().optional(),
   WHATSAPP_APP_SECRET: z.string().optional(),
   WHATSAPP_VERIFY_TOKEN: z.string().optional(),
+  /** Só para testar no computador com um servidor falso. Na Vercel, não crie. */
+  WHATSAPP_API_URL: z.string().url().optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 
