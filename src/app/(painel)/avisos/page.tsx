@@ -10,6 +10,7 @@ import { enviadosEntre } from "@/db/repos/avisos";
 import { aniversariantesDoMes, nomeDoMes, textoAniversariantes } from "@/lib/aniversarios";
 import { chaveAniversarios, chaveEscala, chaveLembrete, proximosAvisos, textoDoLembrete } from "@/lib/avisos";
 import { listarPessoas } from "@/db/repos/pessoas";
+import { ehFormato, type Formato, FORMATOS, nomeComFormato, sufixoFormato } from "@/lib/formatos";
 import { EscolhaBanner } from "@/components/avisos/escolha-banner";
 import { FundosBanner } from "@/components/fundos-banner";
 import { chamadaDoEvento, periodoDoEvento, quandoDoEvento, textoDoEvento } from "@/lib/eventos";
@@ -102,7 +103,16 @@ const horaBR = (d: Date) =>
 
 async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["searchParams"] }) {
   const usuario = await exigirLogin();
-  const { banner: pedido, lembrete: pedidoLembrete } = await searchParams;
+  const sp = await searchParams;
+  const { banner: pedido, lembrete: pedidoLembrete } = sp;
+  const formato: Formato = ehFormato(sp.formato) ? sp.formato : "feed";
+  /** Mesmo endereço, trocando só o formato (os outros parâmetros ficam). */
+  const hrefFormato = (f: Formato) => {
+    const q = new URLSearchParams();
+    for (const k of ["banner", "lembrete", "mes"]) if (typeof sp[k] === "string") q.set(k, sp[k] as string);
+    if (f !== "feed") q.set("formato", f);
+    return `/avisos${q.size ? `?${q}` : ""}`;
+  };
   const hoje = hojeBrasilia();
   const [escala, proximos, fundos, emUso, pessoas] = await Promise.all([
     escalaDoDomingo(),
@@ -159,6 +169,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
   const banner = aniv ? (
     <Banner
       grande
+      formato={formato}
       chamada="Aniversariantes"
       titulo={aniv.nome.replace(/^./, (c) => c.toUpperCase())}
       quando="Parabéns e muitas bênçãos!"
@@ -168,6 +179,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
   ) : evento ? (
     <Banner
       grande
+      formato={formato}
       chamada={chamadaDoEvento(evento.tipo)}
       titulo={evento.titulo}
       quando={quandoDoEvento(diaBR(evento.inicio), horaBR(evento.inicio), evento.ate)}
@@ -177,6 +189,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
   ) : (
     <Banner
       grande
+      formato={formato}
       chamada="Escala de domingo"
       titulo={diaPorExtenso(escala.data)}
       quando={`Culto às ${IGREJA.horarioCulto}`}
@@ -184,16 +197,35 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
       fundoUrl={emUso.escala ? `/api/banner/fundo/${emUso.escala}` : null}
     />
   );
-  const urlBanner = aniv
-    ? `/api/banner/aniversariantes/${aniv.mes.slice(5, 7)}`
-    : evento
-      ? `/api/banner/evento/${evento.id}`
-      : `/api/banner/escala/${escala.data}`;
-  const nomeBanner = aniv
-    ? `aniversariantes-${aniv.mes}.png`
-    : evento
-      ? `evento-${evento.id}.png`
-      : `escala-${escala.data}.png`;
+  const urlBanner =
+    (aniv
+      ? `/api/banner/aniversariantes/${aniv.mes.slice(5, 7)}`
+      : evento
+        ? `/api/banner/evento/${evento.id}`
+        : `/api/banner/escala/${escala.data}`) + sufixoFormato(formato);
+  const nomeBanner = nomeComFormato(
+    aniv ? `aniversariantes-${aniv.mes}` : evento ? `evento-${evento.id}` : `escala-${escala.data}`,
+    formato,
+  );
+  const escolhaFormato = (
+    <nav aria-label="Formato do banner" className="-mb-2 flex gap-2">
+      {(Object.keys(FORMATOS) as Formato[]).map((f) => (
+        <Link
+          key={f}
+          href={hrefFormato(f)}
+          scroll={false}
+          replace
+          aria-current={f === formato ? "page" : undefined}
+          className={cx(
+            "flex-1 rounded-xl border px-3 py-2 text-center text-xs font-bold",
+            f === formato ? "border-dourado bg-dourado-claro text-dourado-texto" : "border-borda text-suave hover:text-texto",
+          )}
+        >
+          {FORMATOS[f].rotulo} <span className="font-normal opacity-70">{FORMATOS[f].detalhe}</span>
+        </Link>
+      ))}
+    </nav>
+  );
   const textoEvento = evento
     ? textoDoEvento({
         titulo: evento.titulo,
@@ -265,6 +297,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/avisos">["
               </Link>
             </p>
           )}
+          {escolhaFormato}
           {banner}
           <BotaoCompartilhar urlImagem={urlBanner} nomeArquivo={nomeBanner} texto={texto} />
           {chaveAtual && texto && <MarcarEnviado chave={chaveAtual} enviado={quemEnviou(chaveAtual)} podeMarcar={podeMarcar} />}

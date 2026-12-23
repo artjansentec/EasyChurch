@@ -1,12 +1,20 @@
 import "server-only";
 import { ImageResponse } from "next/og";
 import { IGREJA } from "@/config/igreja";
+import { type Formato, FORMATOS } from "@/lib/formatos";
 
-// Banner em imagem (1080×1350, formato retrato que o WhatsApp mostra bem).
+// Banner em imagem: feed 1080×1350 (padrão), status 1080×1920 e quadrado 1080×1080.
 // Mesmo visual do componente <Banner>: azul-noite, dourado, Playfair Display e Inter.
 
-const LARGURA = 1080;
-const ALTURA = 1350;
+/**
+ * Margens por formato. No status, o WhatsApp põe o nome em cima e a barra de resposta embaixo:
+ * o texto fica longe das bordas. No quadrado, sobra menos altura: letras um pouco menores.
+ */
+const LAYOUT: Record<Formato, { padX: number; padTop: number; padBottom: number; escala: number }> = {
+  feed: { padX: 96, padTop: 96, padBottom: 96, escala: 1 },
+  status: { padX: 96, padTop: 300, padBottom: 300, escala: 1.08 },
+  quadrado: { padX: 88, padTop: 84, padBottom: 80, escala: 0.86 },
+};
 const NOITE = "#1F2433";
 const DOURADO = "#D4AF5A";
 
@@ -41,8 +49,11 @@ export async function imagemBanner(args: {
   nomeArquivo: string;
   /** Fundo em JPEG base64 (gerado por IA ou enviado). Sem ele, o fundo é azul-noite liso. */
   fundo?: string | null;
+  formato?: Formato;
 }) {
-  const { chamada, titulo, quando, nomeArquivo, fundo } = args;
+  const { chamada, titulo, quando, nomeArquivo, fundo, formato = "feed" } = args;
+  const { largura: LARGURA, altura: ALTURA } = FORMATOS[formato];
+  const l = LAYOUT[formato];
   const rodape = IGREJA.nome;
   const [playfair, inter] = await Promise.all([
     fonte("Playfair Display", 700, titulo),
@@ -59,7 +70,7 @@ export async function imagemBanner(args: {
           flexDirection: "column",
           backgroundColor: NOITE,
           color: "white",
-          padding: 96,
+          padding: `${l.padTop}px ${l.padX}px ${l.padBottom}px`,
           position: "relative",
           fontFamily: "Inter",
         }}
@@ -70,7 +81,8 @@ export async function imagemBanner(args: {
             src={`data:image/jpeg;base64,${fundo}`}
             width={LARGURA}
             height={ALTURA}
-            style={{ position: "absolute", top: 0, left: 0, width: LARGURA, height: ALTURA }}
+            // O fundo é 1080×1350: "cover" recorta para o status e o quadrado sem esticar.
+            style={{ position: "absolute", top: 0, left: 0, width: LARGURA, height: ALTURA, objectFit: "cover" }}
           />
         )}
         {fundo && (
@@ -88,12 +100,12 @@ export async function imagemBanner(args: {
             border: `48px solid rgba(212,175,90,0.15)`,
           }}
         />
-        <div style={{ fontSize: 34, letterSpacing: 8, color: DOURADO, fontWeight: 700 }}>{chamada.toUpperCase()}</div>
+        <div style={{ fontSize: Math.round(34 * l.escala), letterSpacing: 8, color: DOURADO, fontWeight: 700 }}>{chamada.toUpperCase()}</div>
         <div
           style={{
             marginTop: 28,
             fontFamily: "Playfair Display",
-            fontSize: tamanhoTitulo(titulo),
+            fontSize: Math.round(tamanhoTitulo(titulo) * Math.min(l.escala, 1)),
             lineHeight: 1.05,
             fontWeight: 700,
             textShadow: fundo ? "0 4px 24px rgba(0,0,0,0.45)" : "none",
@@ -101,7 +113,7 @@ export async function imagemBanner(args: {
         >
           {titulo}
         </div>
-        <div style={{ marginTop: 48, display: "flex", alignItems: "center", fontSize: 44, fontWeight: 700 }}>
+        <div style={{ marginTop: 48 * l.escala, display: "flex", alignItems: "center", fontSize: Math.round(44 * l.escala), fontWeight: 700 }}>
           <div style={{ width: 20, height: 20, borderRadius: 9999, backgroundColor: DOURADO, marginRight: 22 }} />
           {quando}
         </div>
@@ -123,7 +135,7 @@ export async function imagemBanner(args: {
         { name: "Inter", data: inter, weight: 700, style: "normal" },
       ],
       headers: {
-        "Content-Disposition": `inline; filename="${nomeArquivo}.png"`,
+        "Content-Disposition": `inline; filename="${nomeArquivo}${formato === "feed" ? "" : `-${formato}`}.png"`,
         "Cache-Control": "public, max-age=300",
       },
     },

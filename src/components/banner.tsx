@@ -1,3 +1,4 @@
+import type { Formato } from "@/lib/formatos";
 import { Cruz } from "./marca";
 import { cx } from "./ui";
 
@@ -16,6 +17,7 @@ export function Banner({
   rodape,
   grande = false,
   fundoUrl,
+  formato = "feed",
 }: {
   chamada: string;
   titulo: string;
@@ -24,12 +26,20 @@ export function Banner({
   grande?: boolean;
   /** Endereço do fundo (IA ou enviado). Sem ele, azul-noite liso com o círculo dourado. */
   fundoUrl?: string | null;
+  /** Proporção da prévia (Avisos): feed 4:5, status 9:16, quadrado 1:1. */
+  formato?: Formato;
 }) {
+  const proporcao =
+    formato === "status"
+      ? "mx-auto aspect-[9/16] w-full max-w-[340px] px-6 pt-20 pb-20 lg:px-8"
+      : formato === "quadrado"
+        ? "aspect-square p-6 lg:p-10"
+        : "p-6 lg:aspect-[4/5] lg:p-10";
   return (
     <div
       className={cx(
         "relative isolate overflow-hidden rounded-2xl bg-noite text-white",
-        grande ? "p-6 lg:aspect-[4/5] lg:p-10" : "p-5",
+        grande ? proporcao : "p-5",
       )}
     >
       {fundoUrl ? (
@@ -46,9 +56,10 @@ export function Banner({
         className={cx(
           "mt-2 font-titulo leading-tight font-bold [overflow-wrap:anywhere]",
           // Palavra comprida (ex.: "Evangelização") diminui a letra para não passar da borda.
+          // Status: a prévia é estreita (340 px), sem aumentar no computador.
           Math.max(...titulo.split(/\s+/).map((p) => p.length)) > 9
-            ? grande ? "text-[24px] lg:text-5xl" : "text-[22px]"
-            : grande ? "text-[30px] lg:text-6xl" : "text-[26px]",
+            ? grande ? (formato === "status" ? "text-[26px]" : "text-[24px] lg:text-5xl") : "text-[22px]"
+            : grande ? (formato === "status" ? "text-[34px]" : "text-[30px] lg:text-6xl") : "text-[26px]",
           fundoUrl && "[text-shadow:0_2px_12px_rgba(0,0,0,0.45)]",
         )}
       >{titulo}</p>
@@ -57,7 +68,18 @@ export function Banner({
         {quando}
       </p>
       {rodape && (
-        <div className={cx("flex items-center gap-2 text-sm text-white/80", grande ? "mt-4 lg:absolute lg:bottom-10 lg:left-10 lg:mt-0" : "mt-4")}>
+        <div
+          className={cx(
+            "flex items-center gap-2 text-sm text-white/80",
+            !grande
+              ? "mt-4"
+              : formato === "feed"
+                ? "mt-4 lg:absolute lg:bottom-10 lg:left-10 lg:mt-0"
+                : formato === "status"
+                  ? "absolute bottom-20 left-6 lg:left-8"
+                  : "absolute bottom-6 left-6 lg:bottom-10 lg:left-10",
+          )}
+        >
           <Cruz className="scale-75" />
           {rodape}
         </div>
