@@ -141,3 +141,38 @@ describe("opcoesDeBackup", () => {
     expect(o).toEqual([expect.objectContaining({ pessoaId: ctx.id("C"), jaEBackup: false })]);
   });
 });
+
+describe("outrasPessoas", () => {
+  it("oferece quem está fora da regra, com o motivo, e nunca quem está indisponível", async () => {
+    const { outrasPessoas } = await import("@/domain/escala/substituir");
+    const ctx = contexto({
+      A: { leitura: "gosta" }, B: { leitura: "gosta" }, C: {}, D: { canticos: "gosta" }, E: {},
+    });
+    ctx.indisponibilidades.push({ pessoaId: ctx.id("E"), inicio: DOMINGO, fim: DOMINGO });
+    const base = { data: DOMINGO, vaga: 1, origem: "auto" as const, travada: false };
+    const leitura = { ...base, id: 1, funcaoId: F.leitura, pessoaId: ctx.id("A"), backupPessoaId: ctx.id("B") };
+    const canticos = { ...base, id: 2, funcaoId: F.canticos, pessoaId: ctx.id("D"), backupPessoaId: null };
+    const o = outrasPessoas(
+      { escalacao: leitura, doDia: [leitura, canticos], contexto: ctx, historico: [] },
+      { sugeridas: [ctx.id("B")], excluir: [ctx.id("A")] },
+    );
+    // C está livre (Nunca na Leitura); D já está nos Cânticos; E não pode no dia; A e B ficam de fora.
+    expect(o.map((x) => [x.pessoaId, x.nivel, x.jaFazNoDia])).toEqual([
+      [ctx.id("C"), null, []],
+      [ctx.id("D"), null, [F.canticos]],
+    ]);
+  });
+
+  it("quem faz a função vem antes de quem está como Nunca", async () => {
+    const { outrasPessoas } = await import("@/domain/escala/substituir");
+    const ctx = contexto({ A: { leitura: "gosta" }, B: {}, C: { leitura: "pode", canticos: "gosta" } });
+    const base = { data: DOMINGO, vaga: 1, origem: "auto" as const, travada: false };
+    const leitura = { ...base, id: 1, funcaoId: F.leitura, pessoaId: ctx.id("A"), backupPessoaId: null };
+    const canticos = { ...base, id: 2, funcaoId: F.canticos, pessoaId: ctx.id("C"), backupPessoaId: null };
+    const o = outrasPessoas(
+      { escalacao: leitura, doDia: [leitura, canticos], contexto: ctx, historico: [] },
+      { sugeridas: [], excluir: [ctx.id("A")] },
+    );
+    expect(o.map((x) => [x.pessoaId, x.nivel])).toEqual([[ctx.id("C"), "pode"], [ctx.id("B"), null]]);
+  });
+});

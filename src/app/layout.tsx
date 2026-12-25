@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#f4f6fb" };
 
-// Aplica o tema salvo antes da primeira pintura (evita piscar).
-const scriptTema = `try{if(localStorage.getItem("tema")==="escuro")document.documentElement.classList.add("dark")}catch(e){}`;
+// Aplica o tema e o menu recolhido salvos antes da primeira pintura (evita piscar).
+const scriptTema = `try{var c=document.documentElement.classList;if(localStorage.getItem("tema")==="escuro")c.add("dark");if(localStorage.getItem("menu")==="recolhido")c.add("menu-recolhido")}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

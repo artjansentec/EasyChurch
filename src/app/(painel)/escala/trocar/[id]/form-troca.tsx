@@ -15,6 +15,14 @@ export interface Opcao {
   jaEBackup?: boolean;
 }
 
+/** Fora das sugestões da regra: escolhida pelo coordenador, com o aviso do porquê. */
+export interface OutraOpcao {
+  pessoaId: number;
+  nome: string;
+  vezesNaFuncao: number;
+  aviso: string;
+}
+
 export function vezes(n: number) {
   return n === 1 ? "1 vez" : `${n} vezes`;
 }
@@ -26,6 +34,9 @@ interface PropsTroca {
   semanas: number;
   previsto: Opcao | null;
   outras: Opcao[];
+  outrasPessoas: OutraOpcao[];
+  /** Backup da escala que hoje não passa na regra: aparece no topo, com o aviso. */
+  previstoFora: OutraOpcao | null;
   voltar: string;
 }
 
@@ -40,7 +51,7 @@ export function FormTroca(props: PropsTroca) {
 }
 
 function Formulario(props: PropsTroca) {
-  const { previsto, outras, funcao, semanas } = props;
+  const { previsto, previstoFora, outras, funcao, semanas } = props;
   const [marcado, setEscolhido] = useState<number | null>(null);
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
@@ -49,9 +60,14 @@ function Formulario(props: PropsTroca) {
   const [visitante, setVisitante] = useState("");
   const [nomeVisitante, setNomeVisitante] = useState<string | null>(null);
 
-  // Enquanto ninguém é marcado (ou se o marcado saiu da lista), vale a primeira opção.
-  const opcoes = previsto ? [previsto, ...outras] : outras;
-  const opcao = opcoes.find((o) => o.pessoaId === marcado) ?? opcoes[0];
+  // Enquanto ninguém é marcado (ou se o marcado saiu da lista), vale a primeira sugestão.
+  const opcoes: { pessoaId: number; nome: string }[] = previsto
+    ? [previsto, ...outras]
+    : previstoFora
+      ? [previstoFora, ...outras]
+      : outras;
+  const opcao =
+    [...opcoes, ...props.outrasPessoas].find((o) => o.pessoaId === marcado) ?? opcoes[0];
   const escolhido = opcao?.pessoaId ?? null;
   const [entrou, setEntrou] = useState<string | null>(null);
   const nomeEscolhido = nomeVisitante ?? entrou ?? opcao?.nome;
@@ -117,6 +133,15 @@ function Formulario(props: PropsTroca) {
         />
       )}
 
+      {previstoFora && (
+        <CartaoOpcao
+          opcao={previstoFora}
+          destaque
+          selecionado={escolhido === previstoFora.pessoaId}
+          onClick={() => setEscolhido(previstoFora.pessoaId)}
+          detalhe={`${previstoFora.aviso} · ${vezes(previstoFora.vezesNaFuncao)} nas últimas ${semanas} semanas`}
+        />
+      )}
       {outras.length > 0 && <p className="mt-2 text-sm font-bold">Outras opções</p>}
       {outras.map((o) => (
         <CartaoOpcao
@@ -127,9 +152,18 @@ function Formulario(props: PropsTroca) {
           detalhe={`${o.nivel === "gosta" ? "Gosta" : "Pode fazer"} · ${vezes(o.vezesNaFuncao)}${o.acumula ? " · já tem função no dia" : ""}`}
         />
       ))}
-      {!previsto && outras.length === 0 && (
-        <p className="text-sm text-suave">Ninguém disponível para esta função neste domingo.</p>
+      {!previsto && !previstoFora && outras.length === 0 && (
+        <p className="text-sm text-suave">
+          Ninguém com preferência por {funcao} está livre neste domingo.
+          {props.outrasPessoas.length > 0 && " Escolha em Outras pessoas."}
+        </p>
       )}
+      <OutrasPessoas
+        lista={props.outrasPessoas}
+        escolhido={escolhido}
+        onEscolher={setEscolhido}
+        abrir={opcoes.length === 0}
+      />
 
       <Botao className="mt-4 w-full" disabled={pendente || escolhido === null} onClick={confirmar}>
         {pendente ? "Salvando…" : `Confirmar troca e avisar ${nomeEscolhido ?? ""}`.trim()}
@@ -161,6 +195,46 @@ function Formulario(props: PropsTroca) {
   );
 }
 
+/**
+ * Quem não está nas sugestões (não marcou preferência para a função ou já tem outra função no
+ * dia). Fica fechado, a não ser que não haja sugestão nenhuma.
+ */
+export function OutrasPessoas({
+  lista,
+  escolhido,
+  onEscolher,
+  abrir,
+}: {
+  lista: OutraOpcao[];
+  escolhido: number | null;
+  onEscolher: (id: number) => void;
+  abrir: boolean;
+}) {
+  if (lista.length === 0) return null;
+  return (
+    <details open={abrir} className="group mt-2 rounded-2xl border border-borda">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-bold">
+        Outras pessoas ({lista.length})
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4 text-suave transition group-open:rotate-180">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="flex flex-col gap-2 px-3 pb-3">
+        <p className="px-1 text-xs text-suave">Fora da regra da escala: confira o aviso de cada uma antes de escolher.</p>
+        {lista.map((o) => (
+          <CartaoOpcao
+            key={o.pessoaId}
+            opcao={o}
+            selecionado={escolhido === o.pessoaId}
+            onClick={() => onEscolher(o.pessoaId)}
+            detalhe={`${o.aviso} · ${vezes(o.vezesNaFuncao)}`}
+          />
+        ))}
+      </div>
+    </details>
+  );
+}
+
 export function CartaoOpcao({
   opcao,
   detalhe,
@@ -168,7 +242,7 @@ export function CartaoOpcao({
   selecionado,
   onClick,
 }: {
-  opcao: Opcao;
+  opcao: { nome: string };
   detalhe: string;
   destaque?: boolean;
   selecionado: boolean;

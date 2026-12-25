@@ -92,6 +92,17 @@ export function IconeConfiguracoes({ className }: { className?: string }) {
   );
 }
 
+/** Painel lateral com seta: recolher ou abrir o menu. */
+export function IconeMenuLateral({ className, aberto }: { className?: string; aberto: boolean }) {
+  return (
+    <Icone className={className}>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
+      <path d={aberto ? "m16 10-2 2 2 2" : "m14 10 2 2-2 2"} />
+    </Icone>
+  );
+}
+
 export function IconeSol({ className }: { className?: string }) {
   return (
     <Icone className={className}>

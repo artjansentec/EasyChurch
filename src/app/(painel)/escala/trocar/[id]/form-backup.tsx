@@ -4,16 +4,16 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { trocarBackupAction } from "@/actions/escala";
 import { Botao } from "@/components/ui";
-import { CartaoOpcao, vezes, type Opcao } from "./form-troca";
+import { CartaoOpcao, OutrasPessoas, vezes, type Opcao, type OutraOpcao } from "./form-troca";
 
 /** Escolhe outro backup. O titular não muda; ao salvar, volta para a escala. */
-export function FormBackup(props: { escalacaoId: number; opcoes: Opcao[]; voltar: string }) {
-  const { opcoes } = props;
+export function FormBackup(props: { escalacaoId: number; opcoes: Opcao[]; outrasPessoas: OutraOpcao[]; voltar: string }) {
+  const { opcoes, outrasPessoas } = props;
   const router = useRouter();
   const [escolhido, setEscolhido] = useState<number | null>(opcoes[0]?.pessoaId ?? null);
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
-  const nome = opcoes.find((o) => o.pessoaId === escolhido)?.nome;
+  const nome = [...opcoes, ...outrasPessoas].find((o) => o.pessoaId === escolhido)?.nome;
 
   function confirmar() {
     if (escolhido === null) return;
@@ -25,7 +25,7 @@ export function FormBackup(props: { escalacaoId: number; opcoes: Opcao[]; voltar
     });
   }
 
-  if (opcoes.length === 0) {
+  if (opcoes.length === 0 && outrasPessoas.length === 0) {
     return <p className="mt-6 text-sm text-suave">Ninguém mais disponível para ser backup desta função neste domingo.</p>;
   }
 
@@ -47,8 +47,12 @@ export function FormBackup(props: { escalacaoId: number; opcoes: Opcao[]; voltar
             .join(" · ")}
         />
       ))}
+      {opcoes.length === 0 && (
+        <p className="text-sm text-suave">Ninguém com preferência pela função está livre. Escolha em Outras pessoas.</p>
+      )}
+      <OutrasPessoas lista={outrasPessoas} escolhido={escolhido} onEscolher={setEscolhido} abrir={opcoes.length === 0} />
       <Botao className="mt-4 w-full" disabled={pendente || escolhido === null} onClick={confirmar}>
-        {pendente ? "Salvando…" : `Deixar ${nome} de backup`}
+        {pendente ? "Salvando…" : nome ? `Deixar ${nome} de backup` : "Escolha quem fica de backup"}
       </Botao>
       {erro && <p className="text-sm text-vermelho">{erro}</p>}
       <p className="text-center text-xs text-suave">Esta vaga não muda se a escala for gerada de novo.</p>

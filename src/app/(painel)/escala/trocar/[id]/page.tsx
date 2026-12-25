@@ -62,6 +62,7 @@ async function Conteudo({ params, searchParams }: PageProps<"/escala/trocar/[id]
             key={`${escalacao.pessoaId}-${escalacao.backupPessoaId}`}
             escalacaoId={escalacao.id!}
             opcoes={dados.paraBackup}
+            outrasPessoas={dados.outrasParaBackup}
             voltar={voltar}
           />
         ) : (
@@ -72,6 +73,8 @@ async function Conteudo({ params, searchParams }: PageProps<"/escala/trocar/[id]
             semanas={dados.janelaSemanas}
             previsto={dados.previsto}
             outras={dados.outras}
+            outrasPessoas={dados.outrasPessoas}
+            previstoFora={dados.previstoFora}
             voltar={voltar}
           />
         )}

@@ -29,13 +29,14 @@ export function MenuLateral() {
             key={i.href}
             href={i.href}
             aria-current={sel ? "page" : undefined}
+            title={i.rotulo}
             className={cx(
-              "flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-bold transition",
+              "flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-bold transition recolhido:justify-center recolhido:px-0",
               sel ? "bg-dourado text-no-dourado" : "text-texto/85 hover:bg-fundo hover:text-texto",
             )}
           >
             <i.icone className="size-[21px]" />
-            {i.rotulo}
+            <span className="recolhido:sr-only">{i.rotulo}</span>
           </Link>
         );
       })}

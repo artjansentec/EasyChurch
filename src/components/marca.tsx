@@ -24,11 +24,12 @@ function Emblema() {
 }
 
 /** Logo do menu. Tocar nela volta para a Escala. */
-export function Marca({ compacta = false }: { compacta?: boolean }) {
+/** `recolhivel`: no menu lateral, o nome some quando o menu está recolhido. */
+export function Marca({ compacta = false, recolhivel = false }: { compacta?: boolean; recolhivel?: boolean }) {
   return (
-    <Link href="/escala" aria-label="EasyChurch: voltar para a Escala" className="flex items-center gap-3 rounded-xl px-1 hover:opacity-80">
+    <Link href="/escala" aria-label="EasyChurch: voltar para a Escala" className="flex min-w-0 items-center gap-3 rounded-xl px-1 hover:opacity-80">
       <Emblema />
-      <div>
+      <div className={recolhivel ? "min-w-0 recolhido:hidden" : undefined}>
         <p className="font-titulo text-lg leading-tight font-extrabold tracking-tight">EasyChurch</p>
         {!compacta && <p className="text-xs text-suave">Igreja de Cristo</p>}
       </div>

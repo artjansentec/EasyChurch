@@ -2,6 +2,8 @@
 
 /* Tema escuro por classe no <html> (botão "Modo escuro"). */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Menu lateral recolhido (só ícones), escolha guardada no navegador. */
+@custom-variant recolhido (&:where(.menu-recolhido, .menu-recolhido *));
 
 /* Identidade visual: azul-marinho e dourado, com versão clara. */
 :root {

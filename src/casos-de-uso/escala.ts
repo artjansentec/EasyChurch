@@ -17,7 +17,15 @@ import { escolherBackup, gerarEscala } from "@/domain/escala/gerar";
 import { conflitosDeIndisponibilidade, indisponivelEm } from "@/domain/escala/conflitos";
 import { calcularEquilibrio } from "@/domain/escala/equilibrio";
 import { grupoDa, mapaSeguidoras } from "@/domain/escala/juntas";
-import { naPrincipal, opcoesDeBackup, opcoesDeTroca, seguidorasDe, substituir } from "@/domain/escala/substituir";
+import {
+  naPrincipal,
+  opcoesDeBackup,
+  opcoesDeTroca,
+  outrasPessoas,
+  seguidorasDe,
+  substituir,
+  type OutraPessoa,
+} from "@/domain/escala/substituir";
 import { textoAvisoSubstituto, textoEscala, textoEscalaDoMes } from "@/domain/mensagem/escala";
 import { OPCOES_PADRAO, type Alerta, type DataISO, type Escalacao } from "@/domain/tipos";
 
@@ -218,6 +226,26 @@ export async function dadosDaTroca(escalacaoId: number) {
     return p ? p.apelido || p.nome : null;
   };
   const comNome = <T extends { pessoaId: number }>(x: T) => ({ ...x, nome: nome(x.pessoaId)! });
+  const entrada = { escalacao, doDia, contexto, historico };
+  const paraBackup = opcoesDeBackup(entrada);
+  const nomeDaFuncao = (id: number) => grupoDa(contexto.funcoes, id)?.nome ?? contexto.funcoes.find((f) => f.id === id)?.nome ?? "";
+  /** "Nunca nesta função · já está em Abertura neste domingo" */
+  const comAviso = (x: OutraPessoa) => ({
+    pessoaId: x.pessoaId,
+    nome: nome(x.pessoaId)!,
+    vezesNaFuncao: x.vezesNaFuncao,
+    aviso: [
+      x.nivel === null ? "Nunca nesta função" : x.nivel === "gosta" ? "Gosta" : "Pode fazer",
+      x.jaFazNoDia.length ? `já está em ${x.jaFazNoDia.map(nomeDaFuncao).join(" e ")} neste domingo` : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  });
+  const foraDaRegra = outrasPessoas(entrada, {
+    sugeridas: [...(o.previsto ? [o.previsto] : []), ...o.outras].map((x) => x.pessoaId),
+    excluir: [escalacao.pessoaId],
+  }).map(comAviso);
+  const previstoFora = o.previsto ? null : (foraDaRegra.find((x) => x.pessoaId === escalacao.backupPessoaId) ?? null);
   return {
     escalacao,
     funcao: contexto.funcoes.find((f) => f.id === escalacao.funcaoId)!,
@@ -229,7 +257,15 @@ export async function dadosDaTroca(escalacaoId: number) {
     janelaSemanas: OPCOES_PADRAO.janelaSemanas,
     previsto: o.previsto ? comNome(o.previsto) : null,
     outras: o.outras.map(comNome),
-    paraBackup: opcoesDeBackup({ escalacao, doDia, contexto, historico }).map(comNome),
+    /** Fora da regra (sem preferência ou já com função no dia): dá para escolher, com aviso. */
+    outrasPessoas: foraDaRegra.filter((x) => x.pessoaId !== previstoFora?.pessoaId),
+    /** O backup da escala quando ele não passa na regra (ex.: entrou em outra função no dia). */
+    previstoFora,
+    paraBackup: paraBackup.map(comNome),
+    outrasParaBackup: outrasPessoas(entrada, {
+      sugeridas: paraBackup.map((x) => x.pessoaId),
+      excluir: [escalacao.pessoaId, escalacao.backupPessoaId],
+    }).map(comAviso),
   };
 }
 
@@ -247,7 +283,10 @@ export async function trocarBackup(escalacaoId: number, pessoaId: number) {
     repo.listarEscalacoes(escalacao.data, escalacao.data),
     carregarHistorico(escalacao.data),
   ]);
-  if (!opcoesDeBackup({ escalacao, doDia, contexto, historico }).some((o) => o.pessoaId === pessoaId)) {
+  const entrada = { escalacao, doDia, contexto, historico };
+  const sugeridas = opcoesDeBackup(entrada).map((o) => o.pessoaId);
+  const outras = outrasPessoas(entrada, { sugeridas, excluir: [escalacao.pessoaId, escalacao.backupPessoaId] });
+  if (![...sugeridas, ...outras.map((o) => o.pessoaId)].includes(pessoaId)) {
     throw new ErroDeRegra("Essa pessoa não pode ser o backup dessa vaga. Atualize a página e escolha outra.");
   }
   const regras = new Regras(contexto, OPCOES_PADRAO);
