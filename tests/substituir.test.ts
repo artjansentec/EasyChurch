@@ -100,3 +100,44 @@ describe("opcoesDeTroca e escolha manual", () => {
     expect(r.atualizada.backupPessoaId).toBe(ctx.id("B"));
   });
 });
+
+describe("opcoesDeBackup", () => {
+  it("não oferece o titular, o backup atual, quem não faz a função nem quem está indisponível", async () => {
+    const { opcoesDeBackup } = await import("@/domain/escala/substituir");
+    const ctx = contexto({
+      A: { leitura: "gosta" }, B: { leitura: "gosta" }, C: { leitura: "pode" }, D: { canticos: "gosta" }, E: { leitura: "gosta" },
+    });
+    ctx.indisponibilidades.push({ pessoaId: ctx.id("E"), inicio: DOMINGO, fim: DOMINGO });
+    const vaga = {
+      id: 1, data: DOMINGO, funcaoId: F.leitura, vaga: 1,
+      pessoaId: ctx.id("A"), backupPessoaId: ctx.id("B"), origem: "auto" as const, travada: false,
+    };
+    const o = opcoesDeBackup({ escalacao: vaga, doDia: [vaga], contexto: ctx, historico: [] });
+    expect(o.map((x) => x.pessoaId)).toEqual([ctx.id("C")]);
+    expect(opcoesDeBackup({ escalacao: { ...vaga, pessoaId: null }, doDia: [vaga], contexto: ctx, historico: [] })).toEqual([]);
+  });
+
+  it("deixa por último quem já é backup de outra vaga e avisa", async () => {
+    const { opcoesDeBackup } = await import("@/domain/escala/substituir");
+    const ctx = contexto({
+      A: { ajudantes: "gosta" }, B: { ajudantes: "gosta" }, C: { ajudantes: "gosta" }, D: { ajudantes: "pode" }, E: { ajudantes: "pode" },
+    });
+    const base = { data: DOMINGO, funcaoId: F.ajudantes, origem: "auto" as const, travada: false };
+    const v1 = { ...base, id: 1, vaga: 1, pessoaId: ctx.id("A"), backupPessoaId: ctx.id("E") };
+    const v2 = { ...base, id: 2, vaga: 2, pessoaId: ctx.id("B"), backupPessoaId: ctx.id("C") };
+    const o = opcoesDeBackup({ escalacao: v1, doDia: [v1, v2], contexto: ctx, historico: [] });
+    expect(o.map((x) => [x.pessoaId, x.jaEBackup])).toEqual([[ctx.id("D"), false], [ctx.id("C"), true]]);
+  });
+
+  it("pela Oferta, usa o backup da Ceia", async () => {
+    const { opcoesDeBackup } = await import("@/domain/escala/substituir");
+    const ctx = contexto({ A: { ceia: "gosta" }, B: { ceia: "gosta" }, C: { ceia: "pode" } });
+    const base = {
+      data: DOMINGO, vaga: 1, pessoaId: ctx.id("A"), backupPessoaId: ctx.id("B"), origem: "auto" as const, travada: false,
+    };
+    const ceia = { ...base, id: 1, funcaoId: F.ceia };
+    const oferta = { ...base, id: 2, funcaoId: F.oferta };
+    const o = opcoesDeBackup({ escalacao: oferta, doDia: [ceia, oferta], contexto: ctx, historico: [] });
+    expect(o).toEqual([expect.objectContaining({ pessoaId: ctx.id("C"), jaEBackup: false })]);
+  });
+});

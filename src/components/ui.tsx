@@ -10,14 +10,14 @@ export function cx(...c: (string | false | null | undefined)[]) {
 type Variante = "primario" | "secundario" | "suave";
 
 const VARIANTES: Record<Variante, string> = {
-  primario: "bg-dourado text-white hover:brightness-95 dark:text-noite",
+  primario: "bg-dourado text-no-dourado hover:bg-dourado-forte",
   secundario: "bg-superficie text-texto border border-borda hover:bg-fundo",
   suave: "bg-dourado-claro text-dourado-texto hover:brightness-97",
 };
 
 export function classeBotao(variante: Variante = "primario", extra?: string) {
   return cx(
-    "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-center text-sm font-bold transition disabled:opacity-50",
     VARIANTES[variante],
     extra,
   );
@@ -66,7 +66,7 @@ export function Cabecalho({
   return (
     <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div className="flex items-end justify-between gap-4 lg:block">
-        <h1 className="font-titulo text-[28px] leading-tight font-bold lg:text-[32px]">{titulo}</h1>
+        <h1 className="font-titulo text-[28px] leading-tight font-extrabold tracking-tight lg:text-[34px]">{titulo}</h1>
         {subtitulo && <p className="text-sm text-suave lg:mt-1">{subtitulo}</p>}
       </div>
       {acoes && <div className="hidden gap-3 lg:flex">{acoes}</div>}

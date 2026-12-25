@@ -350,7 +350,7 @@ export function CampoPeriodo({
                 footer={
                   <div className="flex items-center justify-between gap-3 border-t border-borda px-1 pt-3 text-xs text-suave">
                     <span>Toque no primeiro e no último dia. Um dia só: toque uma vez.</span>
-                    <Popover.Close className="shrink-0 rounded-lg bg-dourado px-3 py-1.5 font-bold text-white dark:text-noite">
+                    <Popover.Close className="shrink-0 rounded-lg bg-dourado px-3 py-1.5 font-bold text-no-dourado">
                       Pronto
                     </Popover.Close>
                   </div>

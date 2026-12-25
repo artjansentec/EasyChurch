@@ -124,6 +124,8 @@ export interface OpcaoDeTroca {
   vezesNaFuncao: number;
   /** true se já tem outra função no dia (usaria uma combinação). */
   acumula: boolean;
+  /** true se já é o backup de outra vaga no dia (só na escolha de backup). */
+  jaEBackup?: boolean;
 }
 
 /** Quem pode assumir a vaga, melhor primeiro. O backup previsto vem à parte. */
@@ -160,6 +162,39 @@ export function opcoesDeTroca(entrada: Omit<EntradaSubstituicao, "escolhidoId">)
   }));
   const previsto = todas.find((o) => o.pessoaId === escalacao.backupPessoaId) ?? null;
   return { previsto, outras: todas.filter((o) => o !== previsto) };
+}
+
+/** Quem pode ser o backup da vaga, melhor primeiro. Não inclui o titular nem o backup atual. */
+export function opcoesDeBackup(entrada: Omit<EntradaSubstituicao, "escolhidoId">): OpcaoDeTroca[] {
+  const { doDia, contexto } = entrada;
+  const opcoes = { ...OPCOES_PADRAO, ...entrada.opcoes };
+  const regras = new Regras(contexto, opcoes);
+  const escalacao = naPrincipal(regras, entrada.escalacao, doDia);
+  if (escalacao.pessoaId === null) return [];
+  const funcoesNoDia = new Map<number, number[]>();
+  const backupsNoDia = new Map<number, number>();
+  for (const e of doDia) {
+    if (regras.seguidoras.has(e.funcaoId)) continue; // a Oferta conta junto com a Ceia
+    if (e.funcaoId === escalacao.funcaoId && e.vaga === escalacao.vaga) continue;
+    if (e.pessoaId !== null) funcoesNoDia.set(e.pessoaId, [...(funcoesNoDia.get(e.pessoaId) ?? []), e.funcaoId]);
+    if (e.backupPessoaId !== null) backupsNoDia.set(e.backupPessoaId, (backupsNoDia.get(e.backupPessoaId) ?? 0) + 1);
+  }
+  const { livres, combinaveis } = regras.classificar({
+    data: escalacao.data,
+    funcaoId: escalacao.funcaoId,
+    funcoesNoDia,
+    excluir: new Set([escalacao.pessoaId, ...(escalacao.backupPessoaId !== null ? [escalacao.backupPessoaId] : [])]),
+    historico: new HistoricoCarga(entrada.historico, new Set(regras.seguidoras.keys())),
+    sorteio: criarSorteio(opcoes.semente),
+    backupsNoDia,
+  });
+  return [...livres, ...combinaveis].map((c) => ({
+    pessoaId: c.pessoaId,
+    nivel: c.nivel,
+    vezesNaFuncao: c.carga.naFuncao,
+    acumula: c.frequencia !== null,
+    jaEBackup: c.backupsNoDia > 0,
+  }));
 }
 
 /** Falta na Oferta é falta na Ceia: a troca é sempre feita pela função principal. */

@@ -1,24 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useLayoutEffect, useState, useTransition } from "react";
 import { editarVagaAction, escalarVisitanteAction, registrarFaltaAction } from "@/actions/escala";
 import { BotaoCopiar } from "@/components/escala/botoes";
 import { Botao, classeBotao, cx, Rotulo } from "@/components/ui";
 
-interface Opcao {
+export interface Opcao {
   pessoaId: number;
   nome: string;
   nivel: "gosta" | "pode";
   vezesNaFuncao: number;
   acumula: boolean;
+  jaEBackup?: boolean;
 }
 
-function vezes(n: number) {
+export function vezes(n: number) {
   return n === 1 ? "1 vez" : `${n} vezes`;
 }
 
-export function FormTroca(props: {
+interface PropsTroca {
   escalacaoId: number;
   temTitular: boolean;
   funcao: string;
@@ -26,9 +27,21 @@ export function FormTroca(props: {
   previsto: Opcao | null;
   outras: Opcao[];
   voltar: string;
-}) {
+}
+
+/**
+ * Com `cacheComponents`, o Next guarda esta tela escondida ao sair. Sem recomeçar o formulário,
+ * abrir a mesma vaga de novo mostraria o "Troca feita" da vez anterior.
+ */
+export function FormTroca(props: PropsTroca) {
+  const [visita, setVisita] = useState(0);
+  useLayoutEffect(() => () => setVisita((v) => v + 1), []);
+  return <Formulario key={visita} {...props} />;
+}
+
+function Formulario(props: PropsTroca) {
   const { previsto, outras, funcao, semanas } = props;
-  const [escolhido, setEscolhido] = useState<number | null>(previsto?.pessoaId ?? outras[0]?.pessoaId ?? null);
+  const [marcado, setEscolhido] = useState<number | null>(null);
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -36,8 +49,12 @@ export function FormTroca(props: {
   const [visitante, setVisitante] = useState("");
   const [nomeVisitante, setNomeVisitante] = useState<string | null>(null);
 
-  const nomeEscolhido =
-    nomeVisitante ?? [previsto, ...outras].find((o) => o?.pessoaId === escolhido)?.nome;
+  // Enquanto ninguém é marcado (ou se o marcado saiu da lista), vale a primeira opção.
+  const opcoes = previsto ? [previsto, ...outras] : outras;
+  const opcao = opcoes.find((o) => o.pessoaId === marcado) ?? opcoes[0];
+  const escolhido = opcao?.pessoaId ?? null;
+  const [entrou, setEntrou] = useState<string | null>(null);
+  const nomeEscolhido = nomeVisitante ?? entrou ?? opcao?.nome;
 
   function escalarVisitante(e: React.FormEvent) {
     e.preventDefault();
@@ -62,6 +79,8 @@ export function FormTroca(props: {
         const r = await editarVagaAction({ escalacaoId: props.escalacaoId, pessoaId: escolhido });
         if (!r.ok) return setErro(r.erro);
       }
+      // A lista muda depois da troca: guarda o nome para a mensagem.
+      setEntrou(opcao?.nome ?? null);
       setFeito(true);
     });
   }
@@ -142,7 +161,7 @@ export function FormTroca(props: {
   );
 }
 
-function CartaoOpcao({
+export function CartaoOpcao({
   opcao,
   detalhe,
   destaque,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { IconeLua, IconeSol } from "../icones";
 import { cx } from "../ui";
 
 function assinar(cb: () => void) {
@@ -9,21 +10,20 @@ function assinar(cb: () => void) {
   return () => obs.disconnect();
 }
 
-/** Botão "Modo escuro" do menu lateral. Guarda a escolha no navegador. */
+function aplicar(escuro: boolean) {
+  document.documentElement.classList.toggle("dark", escuro);
+  try {
+    localStorage.setItem("tema", escuro ? "escuro" : "claro");
+  } catch {}
+}
+
+/** Escolha do tema, Claro ou Escuro. Fica guardada no navegador. No celular, é um botão só. */
 export function AlternarTema({ className, compacto }: { className?: string; compacto?: boolean }) {
   const escuro = useSyncExternalStore(
     assinar,
     () => document.documentElement.classList.contains("dark"),
     () => false,
   );
-
-  function alternar() {
-    const novo = !escuro;
-    document.documentElement.classList.toggle("dark", novo);
-    try {
-      localStorage.setItem("tema", novo ? "escuro" : "claro");
-    } catch {}
-  }
 
   if (compacto) {
     return (
@@ -32,31 +32,30 @@ export function AlternarTema({ className, compacto }: { className?: string; comp
         role="switch"
         aria-checked={escuro}
         aria-label="Modo escuro"
-        onClick={alternar}
-        className={cx("flex size-9 items-center justify-center rounded-full text-lg hover:bg-superficie", className)}
+        onClick={() => aplicar(!escuro)}
+        className={cx("flex size-11 items-center justify-center rounded-xl bg-superficie text-texto", className)}
       >
-        {escuro ? "☀️" : "🌙"}
+        {escuro ? <IconeSol className="size-5" /> : <IconeLua className="size-5" />}
       </button>
     );
   }
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={escuro}
-      onClick={alternar}
-      className={cx("flex w-full items-center justify-between rounded-xl bg-fundo px-4 py-3 text-sm", className)}
-    >
-      Modo escuro
-      <span className={cx("relative h-5 w-9 rounded-full transition", escuro ? "bg-dourado" : "bg-borda")}>
-        <span
+    <div role="group" aria-label="Tema" className={cx("grid grid-cols-2 gap-1 rounded-xl bg-fundo p-1", className)}>
+      {[false, true].map((opcao) => (
+        <button
+          key={String(opcao)}
+          type="button"
+          aria-pressed={escuro === opcao}
+          onClick={() => aplicar(opcao)}
           className={cx(
-            "absolute top-0.5 size-4 rounded-full bg-white shadow transition-all",
-            escuro ? "left-[18px]" : "left-0.5",
+            "rounded-[9px] py-2.5 text-sm font-bold transition",
+            escuro === opcao ? "bg-superficie text-texto shadow-sm dark:bg-[#26314f]" : "text-suave hover:text-texto",
           )}
-        />
-      </span>
-    </button>
+        >
+          {opcao ? "Escuro" : "Claro"}
+        </button>
+      ))}
+    </div>
   );
 }

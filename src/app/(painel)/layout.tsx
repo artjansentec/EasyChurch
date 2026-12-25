@@ -10,12 +10,12 @@ import { exigirLogin } from "@/lib/auth";
 export default function LayoutPainel({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh lg:flex">
-      <aside className="sticky top-0 hidden h-dvh w-[244px] shrink-0 flex-col border-r border-borda bg-superficie px-5 py-7 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-[208px] shrink-0 flex-col border-r border-borda bg-superficie px-3.5 py-6 dark:bg-[#0d1428] lg:flex">
         <Marca />
         <Suspense fallback={<div className="mt-10 h-60" />}>
           <MenuLateral />
         </Suspense>
-        <div className="mt-auto flex flex-col gap-4">
+        <div className="mt-auto flex flex-col gap-5">
           <AlternarTema />
           <Suspense fallback={<div className="h-10" />}>
             <Usuario />
@@ -23,8 +23,9 @@ export default function LayoutPainel({ children }: { children: React.ReactNode }
         </div>
       </aside>
 
-      <div className="flex-1 px-5 pt-6 pb-44 lg:px-10 lg:pt-8 lg:pb-10">
-        <div className="mb-1 flex items-center justify-between lg:hidden">
+      {/* relative: a cena da Escala ocupa o topo desta área, de ponta a ponta. */}
+      <div className="relative min-w-0 flex-1 px-5 pt-6 pb-44 lg:px-8 lg:pt-10 lg:pb-10">
+        <div className="relative z-[1] mb-4 flex items-center justify-between lg:hidden">
           <Marca compacta />
           <AlternarTema compacto />
         </div>

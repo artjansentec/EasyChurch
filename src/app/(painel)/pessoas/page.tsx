@@ -153,7 +153,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/pessoas">[
         <Link
           href="/pessoas/nova"
           aria-label="Nova pessoa"
-          className="fixed right-5 bottom-[92px] z-10 flex size-14 items-center justify-center rounded-full bg-dourado text-3xl text-white shadow-lg lg:hidden dark:text-noite"
+          className="fixed right-5 bottom-[92px] z-10 flex size-14 items-center justify-center rounded-full bg-dourado text-3xl text-no-dourado shadow-lg lg:hidden dark:text-noite"
         >
           +
         </Link>
