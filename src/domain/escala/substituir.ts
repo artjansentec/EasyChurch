@@ -124,6 +124,8 @@ export interface OpcaoDeTroca {
   vezesNaFuncao: number;
   /** true se já tem outra função no dia (usaria uma combinação). */
   acumula: boolean;
+  /** true se já é o backup de outra vaga no dia (só na escolha de backup). */
+  jaEBackup?: boolean;
 }
 
 /** Quem pode assumir a vaga, melhor primeiro. O backup previsto vem à parte. */
@@ -162,6 +164,39 @@ export function opcoesDeTroca(entrada: Omit<EntradaSubstituicao, "escolhidoId">)
   return { previsto, outras: todas.filter((o) => o !== previsto) };
 }
 
+/** Quem pode ser o backup da vaga, melhor primeiro. Não inclui o titular nem o backup atual. */
+export function opcoesDeBackup(entrada: Omit<EntradaSubstituicao, "escolhidoId">): OpcaoDeTroca[] {
+  const { doDia, contexto } = entrada;
+  const opcoes = { ...OPCOES_PADRAO, ...entrada.opcoes };
+  const regras = new Regras(contexto, opcoes);
+  const escalacao = naPrincipal(regras, entrada.escalacao, doDia);
+  if (escalacao.pessoaId === null) return [];
+  const funcoesNoDia = new Map<number, number[]>();
+  const backupsNoDia = new Map<number, number>();
+  for (const e of doDia) {
+    if (regras.seguidoras.has(e.funcaoId)) continue; // a Oferta conta junto com a Ceia
+    if (e.funcaoId === escalacao.funcaoId && e.vaga === escalacao.vaga) continue;
+    if (e.pessoaId !== null) funcoesNoDia.set(e.pessoaId, [...(funcoesNoDia.get(e.pessoaId) ?? []), e.funcaoId]);
+    if (e.backupPessoaId !== null) backupsNoDia.set(e.backupPessoaId, (backupsNoDia.get(e.backupPessoaId) ?? 0) + 1);
+  }
+  const { livres, combinaveis } = regras.classificar({
+    data: escalacao.data,
+    funcaoId: escalacao.funcaoId,
+    funcoesNoDia,
+    excluir: new Set([escalacao.pessoaId, ...(escalacao.backupPessoaId !== null ? [escalacao.backupPessoaId] : [])]),
+    historico: new HistoricoCarga(entrada.historico, new Set(regras.seguidoras.keys())),
+    sorteio: criarSorteio(opcoes.semente),
+    backupsNoDia,
+  });
+  return [...livres, ...combinaveis].map((c) => ({
+    pessoaId: c.pessoaId,
+    nivel: c.nivel,
+    vezesNaFuncao: c.carga.naFuncao,
+    acumula: c.frequencia !== null,
+    jaEBackup: c.backupsNoDia > 0,
+  }));
+}
+
 /** Falta na Oferta é falta na Ceia: a troca é sempre feita pela função principal. */
 export function naPrincipal(regras: Regras, escalacao: Escalacao, doDia: Escalacao[]): Escalacao {
   const principal = regras.principal(escalacao.funcaoId);
@@ -176,5 +211,57 @@ export function seguidorasDe(regras: Regras, escalacao: Escalacao, doDia: Escala
       e.funcaoId !== escalacao.funcaoId &&
       regras.seguidoras.get(e.funcaoId) === escalacao.funcaoId &&
       e.vaga === escalacao.vaga,
+  );
+}
+
+/** Alguém fora das sugestões da regra, que o coordenador pode escolher mesmo assim. */
+export interface OutraPessoa {
+  pessoaId: number;
+  /** null: "Nunca" nesta função (marcou Nunca ou não marcou nada, que vale Nunca). */
+  nivel: "gosta" | "pode" | null;
+  vezesNaFuncao: number;
+  /** Funções que a pessoa já tem no domingo (sem combinação permitida com esta). */
+  jaFazNoDia: number[];
+}
+
+/**
+ * Todo mundo ativo e disponível no dia que não está nas sugestões da regra: quem está como "Nunca"
+ * na função e quem já tem outra função no dia sem combinação permitida. É o coordenador que decide,
+ * vendo o aviso. Ficam de fora quem está indisponível, os visitantes e quem está em `excluir`.
+ */
+export function outrasPessoas(
+  entrada: Omit<EntradaSubstituicao, "escolhidoId">,
+  args: { sugeridas: number[]; excluir: (number | null)[] },
+): OutraPessoa[] {
+  const { doDia, contexto } = entrada;
+  const opcoes = { ...OPCOES_PADRAO, ...entrada.opcoes };
+  const regras = new Regras(contexto, opcoes);
+  const escalacao = naPrincipal(regras, entrada.escalacao, doDia);
+  const historico = new HistoricoCarga(entrada.historico, new Set(regras.seguidoras.keys()));
+  const fora = new Set([...args.sugeridas, ...args.excluir.filter((x): x is number => x !== null)]);
+  const funcoesNoDia = new Map<number, number[]>();
+  for (const e of doDia) {
+    if (e.pessoaId === null || regras.seguidoras.has(e.funcaoId)) continue;
+    if (regras.principal(e.funcaoId) === regras.principal(escalacao.funcaoId) && e.vaga === escalacao.vaga) continue;
+    funcoesNoDia.set(e.pessoaId, [...(funcoesNoDia.get(e.pessoaId) ?? []), e.funcaoId]);
+  }
+  const lista: OutraPessoa[] = [];
+  for (const p of contexto.pessoas) {
+    if (!p.ativo || p.visitante || fora.has(p.id)) continue;
+    if (!regras.disponivel(p.id, escalacao.data)) continue;
+    const nivel = regras.nivel(p.id, escalacao.funcaoId);
+    lista.push({
+      pessoaId: p.id,
+      nivel: nivel === "nunca" ? null : nivel,
+      vezesNaFuncao: historico.carga(p.id, escalacao.funcaoId, escalacao.data, opcoes.janelaSemanas).naFuncao,
+      jaFazNoDia: funcoesNoDia.get(p.id) ?? [],
+    });
+  }
+  // Primeiro quem faz a função, depois quem está livre no dia, depois quem menos fez a função.
+  return lista.sort(
+    (a, b) =>
+      Number(a.nivel === null) - Number(b.nivel === null) ||
+      a.jaFazNoDia.length - b.jaFazNoDia.length ||
+      a.vezesNaFuncao - b.vezesNaFuncao,
   );
 }

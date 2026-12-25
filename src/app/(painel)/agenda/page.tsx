@@ -339,7 +339,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                 >
                   <span className="text-sm">{Number(d.slice(8, 10))}</span>
                   {novo && d === dataNova && (
-                    <span className="rounded-md bg-dourado px-1.5 py-0.5 text-center font-bold text-white dark:text-noite">
+                    <span className="rounded-md bg-dourado px-1.5 py-0.5 text-center font-bold text-no-dourado">
                       Novo evento
                     </span>
                   )}

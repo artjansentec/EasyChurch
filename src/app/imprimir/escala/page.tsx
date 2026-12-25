@@ -8,6 +8,7 @@ import { agruparFuncoes } from "@/domain/escala/juntas";
 import { juntarNomes } from "@/domain/mensagem/escala";
 import { exigirLogin } from "@/lib/auth";
 import { BotaoImprimir } from "./botao";
+import { FolhaBranca } from "./folha-branca";
 
 // Escala do mês para imprimir (mural da igreja): uma tabela domingo × função, sem menus.
 // Cores fixas (claro), mesmo com o site no modo escuro, para sair bem no papel.
@@ -43,8 +44,8 @@ async function Tabela({ searchParams }: { searchParams: PageProps<"/imprimir/esc
   };
 
   return (
-    <main className="min-h-dvh bg-white p-6 text-[#1f2433] print:p-0 [&_*]:print:shadow-none">
-      <style>{"@page { size: A4 portrait; margin: 12mm; } html, body { background: #fff !important; }"}</style>
+    <main className="folha-a4 min-h-dvh bg-white p-6 text-[#1f2433] print:p-0 [&_*]:print:shadow-none">
+      <FolhaBranca />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href={`/escala?mes=${mes}`} className="text-sm text-[#6b7280]">
           ‹ Voltar para a Escala

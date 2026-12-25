@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { domingosEntre } from "@/domain/datas";
 import type { DataISO, Escalacao } from "@/domain/tipos";
@@ -132,6 +132,41 @@ export async function salvarSubstituicao(args: {
         .where(eq(s.escalacoes.id, o.id!)),
     );
   }
+  await d.batch(ops as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
+}
+
+/** Volta uma substituição atrás: as vagas como eram, sem a falta e sem o registro da troca. */
+export async function desfazerSubstituicao(args: { antes: Escalacao[]; escalacaoId: number; saiu: number; data: DataISO }) {
+  const { antes, escalacaoId, saiu, data } = args;
+  const d = db();
+  const i = s.indisponibilidades;
+  // Só a falta que a troca criou. O que a pessoa marcou no cadastro continua.
+  const [falta] = await d
+    .select({ id: i.id })
+    .from(i)
+    .where(and(eq(i.pessoaId, saiu), eq(i.inicio, data), eq(i.fim, data), eq(i.motivoInterno, "falta registrada")))
+    .orderBy(desc(i.id))
+    .limit(1);
+  const [troca] = await d
+    .select({ id: s.substituicoes.id })
+    .from(s.substituicoes)
+    .where(eq(s.substituicoes.escalacaoId, escalacaoId))
+    .orderBy(desc(s.substituicoes.id))
+    .limit(1);
+  const ops: BatchItem<"pg">[] = antes.map((e) =>
+    d
+      .update(s.escalacoes)
+      .set({
+        pessoaId: e.pessoaId,
+        backupPessoaId: e.backupPessoaId,
+        origem: e.origem,
+        travada: e.travada,
+        atualizadoEm: sql`now()`,
+      })
+      .where(eq(s.escalacoes.id, e.id!)),
+  );
+  if (falta) ops.push(d.delete(i).where(eq(i.id, falta.id)));
+  if (troca) ops.push(d.delete(s.substituicoes).where(eq(s.substituicoes.id, troca.id)));
   await d.batch(ops as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
 }
 

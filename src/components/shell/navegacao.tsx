@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { IconeAgenda, IconeAvisos, IconeConfiguracoes, IconeEscala, IconePessoas } from "../icones";
 import { cx } from "../ui";
 
 export const ITENS = [
-  { href: "/escala", rotulo: "Escala", icone: "📋" },
-  { href: "/pessoas", rotulo: "Pessoas", icone: "👥" },
-  { href: "/agenda", rotulo: "Agenda", icone: "📅" },
-  { href: "/avisos", rotulo: "Avisos", icone: "📣" },
-  { href: "/configuracoes", rotulo: "Configurações", icone: "⚙️", soComputador: true },
+  { href: "/escala", rotulo: "Escala", icone: IconeEscala },
+  { href: "/pessoas", rotulo: "Pessoas", icone: IconePessoas },
+  { href: "/agenda", rotulo: "Agenda", icone: IconeAgenda },
+  { href: "/avisos", rotulo: "Avisos", icone: IconeAvisos },
+  { href: "/configuracoes", rotulo: "Configurações", icone: IconeConfiguracoes, soComputador: true },
 ] as const;
 
 function ativo(pathname: string, href: string) {
@@ -20,21 +21,22 @@ function ativo(pathname: string, href: string) {
 export function MenuLateral() {
   const pathname = usePathname();
   return (
-    <nav className="mt-10 flex flex-col gap-1.5">
+    <nav className="mt-8 flex flex-col gap-1">
       {ITENS.map((i) => {
         const sel = ativo(pathname, i.href);
         return (
           <Link
             key={i.href}
             href={i.href}
+            aria-current={sel ? "page" : undefined}
+            title={i.rotulo}
             className={cx(
-              "relative flex items-center gap-3 rounded-xl px-4 py-2.5 text-[15px]",
-              sel ? "bg-dourado-claro font-bold text-dourado-texto" : "hover:bg-fundo",
+              "flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-bold transition recolhido:justify-center recolhido:px-0",
+              sel ? "bg-dourado text-no-dourado" : "text-texto/85 hover:bg-fundo hover:text-texto",
             )}
           >
-            {sel && <span className="absolute top-2 bottom-2 -left-3 w-1 rounded-full bg-dourado" />}
-            <span className={cx("size-2.5 rounded-full", sel ? "bg-dourado" : "bg-borda")} />
-            {i.rotulo}
+            <i.icone className="size-[21px]" />
+            <span className="recolhido:sr-only">{i.rotulo}</span>
           </Link>
         );
       })}
@@ -53,12 +55,13 @@ export function MenuInferior() {
           <Link
             key={i.href}
             href={i.href}
+            aria-current={sel ? "page" : undefined}
             className={cx(
               "flex flex-col items-center justify-center gap-1 text-xs",
               sel ? "font-bold text-dourado-texto" : "text-suave",
             )}
           >
-            <span className={cx("text-lg", !sel && "opacity-60 grayscale")}>{i.icone}</span>
+            <i.icone className="size-6" />
             {i.rotulo}
           </Link>
         );

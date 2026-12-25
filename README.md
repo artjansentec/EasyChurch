@@ -61,3 +61,19 @@ Telas de celular:
 ## Licença
 
 MIT
+
+## Testes de fluxo (Playwright)
+
+Abrem o site de verdade num banco **só de teste**, com as pessoas fictícias de `e2e/pessoas.json`.
+
+```bash
+createdb easychurch_e2e
+export DATABASE_URL=postgresql://postgres@localhost:5432/easychurch_e2e
+npm run e2e:preparar          # migração + funções + pessoas de teste
+npm run build
+npx playwright install chromium
+npm run test:e2e              # sobe o site em :3100 e roda os testes
+# ou, com o site já no ar: E2E_URL=http://localhost:3000 npm run test:e2e
+```
+
+No CI, eles rodam a cada push e pull request. O deploy só acontece se passarem.

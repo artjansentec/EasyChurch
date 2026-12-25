@@ -2,39 +2,45 @@
 
 /* Tema escuro por classe no <html> (botão "Modo escuro"). */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Menu lateral recolhido (só ícones), escolha guardada no navegador. */
+@custom-variant recolhido (&:where(.menu-recolhido, .menu-recolhido *));
 
-/* Identidade visual do Figma (README > Design). */
+/* Identidade visual: azul-marinho e dourado, com versão clara. */
 :root {
-  --fundo: #f7f5f0;
+  --fundo: #f4f6fb;
   --superficie: #ffffff;
-  --borda: #e7e2d7;
-  --texto: #1e2230;
-  --suave: #6e7180;
-  --dourado: #b8913a;
-  --dourado-texto: #8a6a22;
-  --dourado-claro: #f3ead6;
-  --verde: #2e8b57;
-  --verde-claro: #e3f2e8;
-  --vermelho: #c0504d;
-  --vermelho-claro: #f8e1e0;
+  --borda: #d3dbe9;
+  --texto: #10182c;
+  --suave: #55607a;
+  --dourado: #ffc247;
+  --dourado-forte: #ffb21f;
+  /* Letra por cima do dourado: escura nos dois temas. */
+  --no-dourado: #1a1405;
+  --dourado-texto: #7a5000;
+  --dourado-claro: #ffefc9;
+  --verde: #1f7255;
+  --verde-claro: #dcf2e7;
+  --vermelho: #b3263a;
+  --vermelho-claro: #ffe1df;
   --whats: #e4f4dc;
   --noite: #1f2433;
 }
 
 .dark {
-  --fundo: #12141c;
-  --superficie: #1b1e29;
-  --borda: #2c3040;
-  --texto: #ece8df;
-  --suave: #9a9dab;
-  --dourado: #d4af5a;
-  --dourado-texto: #d4af5a;
-  --dourado-claro: #352d1d;
-  --verde: #6cc38f;
-  --verde-claro: #1f3a2b;
-  --vermelho: #e48a87;
-  --vermelho-claro: #3d2424;
-  --whats: #1f3324;
+  --fundo: #0a0f1e;
+  --superficie: #121a2e;
+  --borda: #2b3654;
+  --texto: #ffffff;
+  --suave: #aeb7cc;
+  --dourado: #ffc247;
+  --dourado-forte: #ffd275;
+  --dourado-texto: #ffc247;
+  --dourado-claro: #33291a;
+  --verde: #7fd6ad;
+  --verde-claro: #14352f;
+  --vermelho: #ffb0ac;
+  --vermelho-claro: #4a1a2b;
+  --whats: #17352b;
   --noite: #0d0f16;
 }
 
@@ -45,6 +51,8 @@
   --color-texto: var(--texto);
   --color-suave: var(--suave);
   --color-dourado: var(--dourado);
+  --color-dourado-forte: var(--dourado-forte);
+  --color-no-dourado: var(--no-dourado);
   --color-dourado-texto: var(--dourado-texto);
   --color-dourado-claro: var(--dourado-claro);
   --color-verde: var(--verde);
@@ -53,11 +61,53 @@
   --color-vermelho-claro: var(--vermelho-claro);
   --color-whats: var(--whats);
   --color-noite: var(--noite);
-  --font-sans: var(--font-inter);
-  --font-titulo: var(--font-playfair);
+  --font-sans: var(--font-manrope);
+  --font-titulo: var(--font-manrope);
 }
 
 body {
   background: var(--fundo);
   color: var(--texto);
+}
+
+/*
+ * Cena de culto no topo da Escala. O pé da imagem termina na cor do fundo de cada tema.
+ * No celular fica apagada, porque o título passa por cima da cruz; nas telas maiores a cruz fica à direita.
+ */
+.cena-culto {
+  background: url("/cena/culto-claro.svg") 72% top / cover no-repeat;
+  opacity: 0.35;
+}
+
+.dark .cena-culto {
+  background-image: url("/cena/culto-escuro.svg");
+}
+
+@media (min-width: 64rem) {
+  .cena-culto {
+    background-position: 55% top;
+    opacity: 1;
+  }
+}
+
+@media (min-width: 85rem) {
+  .cena-culto {
+    background-position: right top;
+  }
+}
+
+/* Folha para imprimir: fundo branco só enquanto ela está na tela (ver imprimir/escala/folha-branca.tsx). */
+html[data-folha],
+html[data-folha] body {
+  background: #fff;
+}
+
+/* Página com nome: o A4 vale só para a folha, sem afetar a impressão das outras telas. */
+@page folha {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+.folha-a4 {
+  page: folha;
 }

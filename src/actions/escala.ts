@@ -66,6 +66,38 @@ export async function registrarFaltaAction(input: { escalacaoId: number; escolhi
   });
 }
 
+const zVagaAntes = z.object({
+  id: zId,
+  pessoaId: zId.nullable(),
+  backupPessoaId: zId.nullable(),
+  origem: z.enum(["auto", "manual", "substituicao"]),
+  travada: z.boolean(),
+});
+
+/** Desfaz a troca feita pelo aviso da Escala. */
+export async function desfazerFaltaAction(input: escala.Desfazer) {
+  return executar(async () => {
+    const u = await exigirPermissao("escala");
+    const dados = z
+      .object({
+        escalacaoId: zId,
+        mudancas: z
+          .array(
+            z.object({
+              antes: zVagaAntes,
+              depois: z.object({ pessoaId: zId.nullable(), backupPessoaId: zId.nullable() }),
+            }),
+          )
+          .min(1)
+          .max(30),
+      })
+      .parse(input);
+    await escala.desfazerFalta(dados);
+    await registrar(u, "escala", `Desfez a troca em ${await descreverVaga(dados.escalacaoId)}`);
+    refresh();
+  });
+}
+
 export async function editarVagaAction(input: { escalacaoId: number; pessoaId: number | null }) {
   return executar(async () => {
     const u = await exigirPermissao("escala");
@@ -77,6 +109,21 @@ export async function editarVagaAction(input: { escalacaoId: number; pessoaId: n
     await registrar(u, "escala", `Trocou ${vaga} por ${await nomeDaPessoa(pessoaId)}`);
     refresh();
     return r;
+  });
+}
+
+/** Troca só o backup; o titular continua. */
+export async function trocarBackupAction(input: { escalacaoId: number; pessoaId: number }) {
+  return executar(async () => {
+    const u = await exigirPermissao("escala");
+    const { escalacaoId, pessoaId } = z.object({ escalacaoId: zId, pessoaId: zId }).parse(input);
+    await escala.trocarBackup(escalacaoId, pessoaId);
+    await registrar(
+      u,
+      "escala",
+      `Trocou o backup de ${await descreverVaga(escalacaoId)} por ${await nomeDaPessoa(pessoaId)}`,
+    );
+    refresh();
   });
 }
 

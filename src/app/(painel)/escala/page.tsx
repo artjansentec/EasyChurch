@@ -1,22 +1,22 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { escalaDoDomingo, resumoDoMes, type StatusDomingo } from "@/casos-de-uso/escala";
+import { escalaDoDomingo, resumoDoMes } from "@/casos-de-uso/escala";
 import { BotaoCopiar, BotaoGerar, BotaoRefazerDomingo } from "@/components/escala/botoes";
-import { AcoesCelular, Cabecalho, Carregando, Cartao, classeBotao, cx, Rotulo, Selo, Vazio } from "@/components/ui";
+import { AvisoEscala, type Pendencia } from "@/components/escala/aviso-escala";
+import { type Cartao, CartaoFuncao, montarCartoes } from "@/components/escala/cartao-funcao";
+import { AcoesCelular, Carregando, classeBotao, cx } from "@/components/ui";
 import {
   diaPorExtenso,
-  formatarBR,
   hojeBrasilia,
-  mesCurto,
   mesPorExtenso,
   proximoDomingo,
-  somarDias,
   somarMeses,
   ultimoDiaDoMes,
 } from "@/domain/datas";
+import { mapaSeguidoras } from "@/domain/escala/juntas";
 import { exigirLogin, temPermissao } from "@/lib/auth";
 
-// Figma: "02 Escala" (celular) e "Desktop · Escala".
+// Um domingo por vez: aviso com o que falta resolver e um cartão por vaga.
 export default function PaginaEscala(props: PageProps<"/escala">) {
   return (
     <Suspense fallback={<Carregando />}>
@@ -38,176 +38,108 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
     domingos.find((d) => d.data === proximo)?.data ??
     domingos.find((d) => d.data >= hoje)?.data ??
     domingos[0].data;
-  const selecionado = domingos.find((d) => d.data === data)!;
-  const anterior = somarDias(data, -7);
-  const seguinte = somarDias(data, 7);
   const escala = await escalaDoDomingo(data);
   const podeEditar = temPermissao(usuario, "escala");
+  const podeTrocar = podeEditar && data >= hoje;
   const fimGeracao = ultimoDiaDoMes(`${somarMeses(hoje.slice(0, 7), 2)}-01`);
-
-  const acoes = (
-    <>
-      {podeEditar && <BotaoGerar inicio={hoje} fim={fimGeracao} />}
-      <Link href="/escala/equilibrio" className={classeBotao("secundario")}>
-        Equilíbrio
-      </Link>
-      <Link href={`/imprimir/escala?mes=${mes}`} className={classeBotao("secundario")}>
-        Imprimir mês
-      </Link>
-      <BotaoCopiar texto={escala.texto} />
-    </>
-  );
+  const cartoes = montarCartoes(escala.linhas, mapaSeguidoras(escala.linhas.map((l) => l.funcao)));
 
   return (
     <>
-      <Cabecalho
-        titulo="Escala"
-        subtitulo={
-          <span className="flex items-center gap-2">
-            <Link href={`/escala?mes=${somarMeses(mes, -1)}`} aria-label="Mês anterior" className="px-1 hover:text-texto">
-              ‹
-            </Link>
-            <span className="lg:hidden">
-              {mesCurto(`${mes}-01`).replace(/^./, (c) => c.toUpperCase())} {mes.slice(0, 4)}
-            </span>
-            <span className="hidden lg:inline">{mesPorExtenso(`${mes}-01`)} · gerada com carga equilibrada</span>
-            <Link href={`/escala?mes=${somarMeses(mes, 1)}`} aria-label="Próximo mês" className="px-1 hover:text-texto">
-              ›
-            </Link>
-          </span>
-        }
-        acoes={acoes}
-      />
-
-      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,320px)] lg:gap-6">
-        {/* Domingos do mês */}
-        <section className="hidden min-w-0 lg:block">
-          <Rotulo>Domingos</Rotulo>
-          <ul className="mt-3 flex flex-col gap-3">
+      <div aria-hidden className="cena-culto pointer-events-none absolute inset-x-0 top-0 h-[300px] lg:h-[460px]" />
+      <div className="relative flex flex-col gap-5">
+        <header className="flex flex-col items-start gap-4 lg:gap-5 lg:pt-5 lg:pb-12">
+          <h1 className="text-[30px] leading-[1.08] font-extrabold tracking-tight lg:text-[46px] lg:tracking-[-1.4px]">
+            Domingo, {diaPorExtenso(data)}
+          </h1>
+          <nav aria-label="Escolher o domingo" className="flex flex-wrap items-center gap-1.5">
+            <Seta href={`/escala?mes=${somarMeses(mes, -1)}`} rotulo="Mês anterior" lado="esquerda" />
             {domingos.map((d) => {
               const sel = d.data === data;
+              const resolver = d.data >= hoje && (d.indisponiveis > 0 || d.status === "incompleta");
+              const vazio = d.status === "sem_culto" || d.status === "nao_gerada";
+              const situacao = resolver
+                ? ", falta resolver"
+                : d.status === "sem_culto"
+                  ? ", sem culto"
+                  : d.status === "nao_gerada"
+                    ? ", não gerada"
+                    : "";
               return (
-                <li key={d.data}>
-                  <Link
-                    href={`/escala?mes=${mes}&data=${d.data}`}
-                    className={cx(
-                      "flex items-center gap-3 rounded-2xl border bg-superficie px-4 py-3 lg:py-3.5",
-                      sel ? "border-dourado" : "border-borda hover:border-dourado/50",
-                    )}
-                  >
-                    <span className={cx("font-titulo text-[28px] leading-none font-bold", sel && "text-dourado-texto")}>
-                      {d.data.slice(8, 10)}
-                    </span>
-                    <span className="flex flex-col items-start gap-1">
-                      <span className="text-[13px] text-suave">{mesCurto(d.data)} · domingo</span>
-                      <SeloStatus status={d.status} faltam={d.faltam} indisponiveis={d.indisponiveis} />
-                    </span>
-                  </Link>
-                </li>
+                <Link
+                  key={d.data}
+                  href={`/escala?mes=${mes}&data=${d.data}`}
+                  aria-current={sel ? "date" : undefined}
+                  aria-label={`Domingo, ${diaPorExtenso(d.data)}${situacao}`}
+                  title={situacao ? situacao.slice(2).replace(/^./, (c) => c.toUpperCase()) : undefined}
+                  className={cx(
+                    "grid h-12 min-w-[42px] place-items-center rounded-[10px] px-2 text-lg font-bold transition lg:min-w-[60px]",
+                    sel ? "bg-dourado text-no-dourado" : "bg-superficie hover:bg-dourado-claro",
+                    !sel && resolver && "text-vermelho",
+                    !sel && !resolver && vazio && "font-medium text-suave",
+                    resolver && "shadow-[inset_0_-4px_0_#cf3f55]",
+                  )}
+                >
+                  {Number(d.data.slice(8, 10))}
+                </Link>
               );
             })}
-          </ul>
-        </section>
+            <Seta href={`/escala?mes=${somarMeses(mes, 1)}`} rotulo="Próximo mês" lado="direita" />
+            <span className="ml-2 text-[15px] font-semibold max-lg:w-full">{mesPorExtenso(`${mes}-01`)}</span>
+          </nav>
+        </header>
 
-        {/* Funções do domingo escolhido */}
-        <Cartao className="p-5 lg:p-6">
-          <div className="flex items-center justify-between border-b border-borda pb-4">
-            <div className="flex items-center gap-2">
-              {anterior && (
-                <Link href={`/escala?mes=${anterior.slice(0, 7)}&data=${anterior}`} aria-label="Domingo anterior" className="text-xl text-suave lg:hidden">
-                  ‹
-                </Link>
-              )}
-              <div>
-              <p className="text-xs font-bold text-suave lg:hidden">
-                {data === proximo ? "Próximo domingo" : "Domingo"}
-              </p>
-              <h2 className="font-titulo text-xl font-bold">
-                <span className="lg:hidden">{formatarBR(data)}</span>
-                <span className="hidden lg:inline">Domingo, {diaPorExtenso(data)}</span>
-              </h2>
-              </div>
-              {seguinte && (
-                <Link href={`/escala?mes=${seguinte.slice(0, 7)}&data=${seguinte}`} aria-label="Próximo domingo" className="text-xl text-suave lg:hidden">
-                  ›
-                </Link>
-              )}
+        {!escala.temCulto ? (
+          <Recado>Sem culto neste domingo.</Recado>
+        ) : !escala.gerada ? (
+          <Recado>
+            A escala deste domingo ainda não foi gerada.
+            {podeTrocar && <BotaoRefazerDomingo key={data} data={data} gerada={false} />}
+          </Recado>
+        ) : (
+          <>
+            <AvisoEscala
+              key={data}
+              pendencias={data >= hoje ? listarPendencias(cartoes) : []}
+              podeEditar={podeTrocar}
+              total={cartoes.filter((c) => c.vaga?.pessoa).length}
+            />
+            <div className="@container">
+              <ul className="grid grid-cols-2 gap-2.5 @xl:grid-cols-4 @min-[65rem]:grid-cols-[repeat(auto-fit,minmax(122px,1fr))]">
+                {cartoes.map(({ chave, ...c }) => (
+                  <CartaoFuncao key={chave} chave={chave} {...c} podeTrocar={podeTrocar} />
+                ))}
+              </ul>
             </div>
-            <span className="hidden text-xs font-bold text-suave lg:inline">Backup</span>
-            <span className="lg:hidden">
-              <SeloStatus status={selecionado.status} faltam={selecionado.faltam} indisponiveis={selecionado.indisponiveis} />
-            </span>
-          </div>
+          </>
+        )}
 
-          {!escala.temCulto ? (
-            <p className="py-8 text-center text-suave">Sem culto neste domingo.</p>
-          ) : !escala.gerada ? (
-            <div className="py-6">
-              <Vazio>A escala deste domingo ainda não foi gerada.</Vazio>
+        <div className="flex flex-wrap items-start gap-2 pt-1">
+          <div className="contents max-lg:hidden">
+            <BotaoCopiar texto={escala.texto} rotulo="Copiar texto para o WhatsApp" />
+          </div>
+          <Link href={`/imprimir/escala?mes=${mes}`} className={classeBotao("secundario")}>
+            Imprimir mês
+          </Link>
+          {podeEditar && (
+            <div className="contents max-lg:hidden">
+              <BotaoGerar inicio={hoje} fim={fimGeracao} />
             </div>
-          ) : (
-            <ul>
-              {escala.linhas.map(({ funcao, vagas }) => (
-                <li key={funcao.id} className="flex items-center gap-3 border-b border-borda py-3.5 last:border-0">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-suave">{funcao.nome}</p>
-                    <p className="truncate text-base font-bold">
-                      {vagas.length === 0 ? (
-                        <span className="text-vermelho">a definir</span>
-                      ) : (
-                        vagas.map((v, i) => (
-                          <span key={v.id}>
-                            {i > 0 && " e "}
-                            {v.pessoa ?? <span className="text-vermelho">a definir</span>}
-                            {v.visitante && <span className="ml-1 text-xs font-normal text-suave">(visitante)</span>}
-                            {v.indisponivel && (
-                              <span className="ml-1.5 rounded-full bg-vermelho-claro px-2 py-0.5 align-middle text-[11px] font-bold text-vermelho">
-                                não pode · trocar
-                              </span>
-                            )}
-                          </span>
-                        ))
-                      )}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[11px] font-bold text-suave lg:hidden">Backup</p>
-                    <p className="text-sm text-suave">{[...new Set(vagas.map((v) => v.backup ?? "—"))].join(" · ")}</p>
-                  </div>
-                  {podeEditar && data >= hoje && (
-                    <div className="flex flex-col gap-1">
-                      {vagas.map((v) => (
-                        <Link
-                          key={v.id}
-                          href={`/escala/trocar/${v.id}`}
-                          aria-label={`Trocar ${v.pessoa ?? funcao.nome}`}
-                          className="rounded-lg bg-dourado-claro px-3 py-1.5 text-center text-[13px] font-bold text-dourado-texto hover:brightness-97 lg:px-4"
-                        >
-                          <span className="lg:hidden">⇄</span>
-                          <span className="hidden lg:inline">{vagas.length > 1 ? `Trocar ${v.pessoa ?? ""}` : "Trocar"}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
           )}
-          {podeEditar && escala.temCulto && data >= hoje && (
-            <BotaoRefazerDomingo key={data} data={data} gerada={escala.gerada} />
-          )}
-        </Cartao>
+          <Link href="/escala/equilibrio" className={classeBotao("secundario")}>
+            Equilíbrio
+          </Link>
+          {podeTrocar && escala.gerada && escala.temCulto && <BotaoRefazerDomingo key={data} data={data} gerada />}
+        </div>
 
-        {/* Prévia do WhatsApp */}
-        <Cartao className="hidden flex-col p-5 lg:flex">
-          <h3 className="text-[15px] font-bold">Prévia do WhatsApp</h3>
-          <pre className="mt-4 rounded-xl bg-whats p-3.5 font-sans text-[13px] leading-relaxed whitespace-pre-wrap">
-            {escala.texto ?? "Sem texto para este domingo."}
-          </pre>
-          <div className="mt-auto pt-6">
-            <BotaoCopiar texto={escala.texto} className="w-full" />
-          </div>
-        </Cartao>
+        {escala.texto && (
+          <details className="rounded-xl border border-borda bg-superficie">
+            <summary className="cursor-pointer px-5 py-3.5 text-sm font-bold">Ver o texto do WhatsApp</summary>
+            <pre className="mx-5 mb-5 max-w-xl rounded-xl bg-whats p-4 font-sans text-sm leading-relaxed whitespace-pre-wrap">
+              {escala.texto}
+            </pre>
+          </details>
+        )}
       </div>
 
       <AcoesCelular>
@@ -218,26 +150,42 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala">["
   );
 }
 
-function SeloStatus({ status, faltam, indisponiveis }: { status: StatusDomingo; faltam: number; indisponiveis: number }) {
-  // Alguém escalado marcou depois que não pode: o mais urgente.
-  if (indisponiveis > 0 && status !== "sem_culto") {
-    return (
-      <span className="flex flex-wrap gap-1">
-        <Selo tom="vermelho">{indisponiveis === 1 ? "1 pessoa não pode" : `${indisponiveis} não podem`}</Selo>
-        {status === "incompleta" && <Selo tom="vermelho">{faltam === 1 ? "Falta 1" : `Faltam ${faltam}`}</Selo>}
-      </span>
-    );
+/** O que resolver primeiro: quem não pode, depois vaga vazia, depois backup que não pode. */
+function listarPendencias(cartoes: Cartao[]): Pendencia[] {
+  const naoPode: Pendencia[] = [];
+  const vazias: Pendencia[] = [];
+  const backups: Pendencia[] = [];
+  for (const { nome: funcao, vaga } of cartoes) {
+    const base = { escalacaoId: vaga?.id ?? null, funcao, backup: null };
+    if (!vaga?.pessoa) vazias.push({ ...base, tipo: "vazia", nome: null });
+    else if (vaga.indisponivel) {
+      const backup =
+        vaga.backup && vaga.backupId && !vaga.backupIndisponivel ? { id: vaga.backupId, nome: vaga.backup } : null;
+      naoPode.push({ ...base, tipo: "nao_pode", nome: vaga.pessoa, backup });
+    } else if (vaga.backupIndisponivel) backups.push({ ...base, tipo: "backup_nao_pode", nome: vaga.backup });
   }
-  switch (status) {
-    case "completa":
-      return <Selo tom="verde">Publicada</Selo>;
-    case "proximo":
-      return <Selo tom="dourado">Próximo</Selo>;
-    case "incompleta":
-      return <Selo tom="vermelho">{faltam === 1 ? "Falta 1 função" : `Faltam ${faltam} funções`}</Selo>;
-    case "sem_culto":
-      return <Selo>Sem culto</Selo>;
-    default:
-      return <Selo>Não gerada</Selo>;
-  }
+  return [...naoPode, ...vazias, ...backups];
+}
+
+function Seta({ href, rotulo, lado }: { href: string; rotulo: string; lado: "esquerda" | "direita" }) {
+  return (
+    <Link
+      href={href}
+      aria-label={rotulo}
+      title={rotulo}
+      className="grid h-12 w-8 lg:w-10 place-items-center rounded-[10px] text-suave hover:bg-superficie hover:text-texto"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden>
+        <path d={lado === "esquerda" ? "m15 5-7 7 7 7" : "m9 5 7 7-7 7"} />
+      </svg>
+    </Link>
+  );
+}
+
+function Recado({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 rounded-xl border border-borda bg-superficie py-3 pr-3 pl-5 text-[17px] font-semibold">
+      {children}
+    </div>
+  );
 }

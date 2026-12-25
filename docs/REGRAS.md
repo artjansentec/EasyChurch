@@ -58,6 +58,8 @@ Para cada domingo e cada função, o sistema:
 A escala pode ser **editada à mão** depois de gerada.
 
 - **Refazer um domingo:** escolhe as pessoas de novo só naquele domingo. As trocas e edições feitas à mão ficam, a não ser que o coordenador marque para refazer também.
+- **Trocar só o backup:** o coordenador escolhe outra pessoa que possa fazer a função no dia. O titular continua, ninguém fica marcado como indisponível e a vaga trava (na Ceia e Oferta, nas duas).
+- **Fora da regra (Outras pessoas):** na troca do escalado ou do backup, o coordenador também pode escolher quem a regra não sugere: quem está como "Nunca" na função ou quem já tem outra função no dia sem combinação permitida. Cada pessoa aparece com o aviso do motivo, e a escolha é do coordenador. Quem está indisponível no dia e os visitantes não aparecem. O backup previsto aparece sempre no topo, mesmo fora da regra, com o aviso.
 - **Visitante:** em qualquer função, dá para escalar alguém de fora só com o nome (na Ceia e Oferta, entra nas duas). O visitante não entra na geração automática nem na lista de Pessoas; se vier de novo, o mesmo nome é reaproveitado.
 
 ### Combinações permitidas no mesmo domingo

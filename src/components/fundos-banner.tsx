@@ -459,7 +459,7 @@ export function FundosBanner({
                     className="aspect-[4/5] w-full object-cover"
                   />
                   {usos.length > 0 && (
-                    <span className="absolute top-1 left-1 max-w-[calc(100%-2.5rem)] truncate rounded-full bg-dourado px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="absolute top-1 left-1 max-w-[calc(100%-2.5rem)] truncate rounded-full bg-dourado px-2 py-0.5 text-[10px] font-bold text-no-dourado">
                       {usos.join(" · ")}
                     </span>
                   )}

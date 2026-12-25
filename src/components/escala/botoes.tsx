@@ -2,15 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { gerarEscalaAction, refazerDomingoAction } from "@/actions/escala";
-import { Botao, cx } from "../ui";
+import { Botao, classeBotao, cx } from "../ui";
 
 /** Copia o texto pronto para o WhatsApp. */
 export function BotaoCopiar({
   texto,
   className,
   variante = "primario",
+  rotulo = "Copiar texto",
 }: {
   texto: string | null;
+  rotulo?: string;
   className?: string;
   variante?: "primario" | "secundario";
 }) {
@@ -27,7 +29,7 @@ export function BotaoCopiar({
         setTimeout(() => setCopiado(false), 2000);
       }}
     >
-      {copiado ? "Copiado ✓" : "Copiar texto"}
+      {copiado ? "Copiado ✓" : rotulo}
     </Botao>
   );
 }
@@ -98,18 +100,18 @@ export function BotaoRefazerDomingo({ data, gerada }: { data: string; gerada: bo
     });
 
   return (
-    <div className="mt-4 border-t border-borda pt-4">
+    <div className={cx(aberto && "w-full")}>
       {!aberto ? (
         <button
           type="button"
           onClick={() => (gerada ? setAberto(true) : refazer())}
           disabled={pendente}
-          className="text-sm font-bold text-dourado-texto hover:underline disabled:opacity-60"
+          className={classeBotao("secundario")}
         >
-          {pendente ? "Gerando…" : gerada ? "↻ Refazer este domingo" : "Gerar este domingo"}
+          {pendente ? "Gerando…" : gerada ? "Refazer este domingo" : "Gerar este domingo"}
         </button>
       ) : (
-        <div className="flex flex-col gap-3 rounded-2xl bg-fundo p-4">
+        <div className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-4">
           <p className="text-sm">
             Refazer a escala deste domingo? As pessoas são escolhidas de novo pela regra.
           </p>

@@ -10,7 +10,7 @@ export default function ErroGeral({ retry }: { retry: () => void }) {
         <div>
           <h1 className="text-2xl font-bold">Algo deu errado</h1>
           <p className="mt-2 text-sm text-suave">O EasyChurch não conseguiu abrir agora. Tente de novo em instantes.</p>
-          <button onClick={() => retry()} className="mt-6 rounded-xl bg-dourado px-5 py-3 text-sm font-bold text-white">
+          <button onClick={() => retry()} className="mt-6 rounded-xl bg-dourado px-5 py-3 text-sm font-bold text-no-dourado">
             Tentar de novo
           </button>
         </div>

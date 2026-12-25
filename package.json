@@ -14,7 +14,9 @@
     "db:migrate": "tsx scripts/limpar-schema-antigo.ts && drizzle-kit migrate && tsx scripts/seed.ts",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed.ts",
-    "db:seed-pessoas": "tsx scripts/seed-pessoas.ts"
+    "db:seed-pessoas": "tsx scripts/seed-pessoas.ts",
+    "test:e2e": "playwright test",
+    "e2e:preparar": "drizzle-kit migrate && tsx scripts/seed.ts && tsx scripts/seed-pessoas.ts e2e/pessoas.json"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -32,6 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
