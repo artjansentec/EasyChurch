@@ -44,3 +44,8 @@ next-env.d.ts
 
 # dados pessoais locais (nunca no git)
 *.local.json
+
+# Testes de fluxo (Playwright)
+/test-results/
+/playwright-report/
+/blob-report/

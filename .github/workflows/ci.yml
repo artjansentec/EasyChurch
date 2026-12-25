@@ -1,6 +1,6 @@
 name: CI
 
-# Fluxo: testes → build → deploy na Vercel (só se os testes passarem).
+# Fluxo: testes → build → testes de fluxo (Playwright) → deploy na Vercel (só se tudo passar).
 #  - Pull request: deploy de prévia (link aparece no resumo da execução).
 #  - Push na main (ou execução manual na main): migração do banco + deploy de produção.
 on:
@@ -30,9 +30,51 @@ jobs:
       - name: Build
         run: npm run build
 
+  e2e:
+    name: Testes de fluxo (Playwright)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: easychurch_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Banco descartável do CI, com pessoas fictícias. Nada aqui é segredo de produção.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/easychurch_e2e
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Segredo de sessão só para este teste
+        run: echo "SESSION_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+      - name: Preparar o banco de teste
+        run: npm run e2e:preparar
+      - name: Build
+        run: npm run build
+      - name: Navegador
+        run: npx playwright install --with-deps chromium
+      - name: Testes de fluxo
+        run: npm run test:e2e
+      - name: Relatório (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   deploy:
     name: Deploy na Vercel
-    needs: testes
+    needs: [testes, e2e]
     runs-on: ubuntu-latest
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

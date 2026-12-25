@@ -1,0 +1,16 @@
+[
+  { "nome": "Coordenadora Teste", "apelido": "Coordenadora", "coordenador": { "usuario": "teste", "senha": "senha-do-teste-123", "permissao": "admin" } },
+  { "nome": "Consulta Teste", "apelido": "Consulta", "coordenador": { "usuario": "consulta", "senha": "senha-do-teste-123", "permissao": "consulta" } },
+  { "nome": "Marcos Teste", "apelido": "Marcos", "preferencias": { "escola-dominical": "gosta", "leitura": "pode" } },
+  { "nome": "Pedro Teste", "apelido": "Pedro", "preferencias": { "abertura": "gosta", "leitura": "pode", "ceia": "pode" } },
+  { "nome": "Tiago Teste", "apelido": "Tiago", "preferencias": { "abertura": "gosta", "ajudantes": "gosta" } },
+  { "nome": "André Teste", "apelido": "André", "preferencias": { "canticos": "gosta", "escola-dominical": "pode" } },
+  { "nome": "Lucas Teste", "apelido": "Lucas", "preferencias": { "canticos": "gosta" } },
+  { "nome": "Simão Teste", "apelido": "Simão", "preferencias": { "ajudantes": "gosta" } },
+  { "nome": "Tomé Teste", "apelido": "Tomé", "preferencias": { "ajudantes": "gosta" } },
+  { "nome": "Estêvão Teste", "apelido": "Estêvão", "preferencias": { "leitura": "pode", "mensagem": "gosta" } },
+  { "nome": "Paulo Teste", "apelido": "Paulo", "preferencias": { "mensagem": "gosta" } },
+  { "nome": "Mateus Teste", "apelido": "Mateus", "preferencias": { "ceia": "gosta", "leitura": "gosta" } },
+  { "nome": "Felipe Teste", "apelido": "Felipe", "preferencias": { "ceia": "gosta", "leitura": "pode" } },
+  { "nome": "Bartolomeu Teste", "apelido": "Bartolomeu" }
+]
