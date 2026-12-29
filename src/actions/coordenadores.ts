@@ -1,12 +1,16 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
 import * as repo from "@/db/repos/coordenadores";
 import { nomeDaPessoa, registrar } from "@/db/repos/atividades";
 import { exigirPermissao } from "@/lib/auth";
 import { gerarHash, SENHA_MINIMA } from "@/lib/senha";
+import { criarLinkAcesso } from "@/db/repos/links-acesso";
+import { env } from "@/lib/env";
+import { gerarToken, hashDoToken, mensagemDoLink, VALIDADE_HORAS } from "@/lib/link-acesso";
 import { executar, zId } from "./resultado";
 
 export async function listarCoordenadoresAction() {
@@ -81,5 +85,33 @@ export async function desativarCoordenadorAction(input: { id: number }) {
     await repo.desativarCoordenador(id);
     await registrar(u, "acesso", `Desativou o coordenador ${id}`);
     refresh();
+  });
+}
+
+/**
+ * Link de acesso para quem esqueceu a senha: só administrador gera, vale 24 horas e uma vez só.
+ * O link aparece só nesta resposta; o banco guarda o hash e o registro de atividades não tem o link.
+ */
+export async function gerarLinkAcessoAction(input: { id: number }) {
+  return executar(async () => {
+    const u = await exigirPermissao("admin");
+    const { id } = z.object({ id: zId }).parse(input);
+    const c = await repo.coordenadorPorId(id);
+    if (!c) throw new ErroDeRegra("Coordenador não encontrado ou desativado.");
+    const token = gerarToken();
+    await criarLinkAcesso({
+      coordenadorId: c.id,
+      criadoPor: u.id,
+      tokenHash: hashDoToken(token),
+      expiraEm: new Date(Date.now() + VALIDADE_HORAS * 3_600_000),
+    });
+    // O endereço que o administrador está usando (o APP_URL pode ser o endereço interno da Vercel).
+    const h = await headers();
+    const host = h.get("x-forwarded-host") ?? h.get("host");
+    const protocolo = h.get("x-forwarded-proto") ?? (/^(localhost|127\.0\.0\.1)(:|$)/.test(host ?? "") ? "http" : "https");
+    const origem = host ? `${protocolo}://${host}` : env().APP_URL;
+    const url = `${origem}/login/link/${token}`;
+    await registrar(u, "acesso", `Gerou um link de acesso para ${c.nome} (@${c.usuario}), válido por ${VALIDADE_HORAS} horas`);
+    return { url, mensagem: mensagemDoLink(c.nome, url), telefone: c.telefoneWhatsapp };
   });
 }

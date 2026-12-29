@@ -12,8 +12,8 @@ export default function Recuperar() {
 
       <div className="mt-4 flex flex-col gap-3 text-sm text-suave">
         <p>
-          <b className="text-texto">Coordenador:</b> peça ao administrador. Ele define uma senha nova para você em
-          Configurações › Coordenadores.
+          <b className="text-texto">Coordenador:</b> peça ao administrador um <b className="text-texto">link de acesso</b>.
+          Pelo link você cria uma senha nova e já entra.
         </p>
         <p>
           <b className="text-texto">Administrador:</b> use o <b className="text-texto">código de recuperação</b>. Ele fica

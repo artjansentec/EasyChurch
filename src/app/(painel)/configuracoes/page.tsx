@@ -8,6 +8,7 @@ import { botConfigurado } from "@/integracoes/whatsapp";
 import { env } from "@/lib/env";
 import { codigoFraco } from "@/lib/recuperacao";
 import { FormCoordenador } from "./form-coordenador";
+import { LinkDeAcesso } from "./link-acesso";
 import { FormMinhaSenha } from "./minha-senha";
 
 // Sem desenho no Figma: tela simples para senha e coordenadores.
@@ -109,6 +110,10 @@ async function Conteudo() {
       </Cartao>
       <Cartao className="mt-6 p-5">
         <h2 className="font-bold">Coordenadores</h2>
+        <p className="mt-1 text-sm text-suave">
+          Alguém esqueceu a senha? Toque em <b className="text-texto">Link de acesso</b> e mande o link para a pessoa: ela
+          cria uma senha nova e já entra.
+        </p>
         <ul className="mt-3">
           {coordenadores.map((c) => (
             <li
@@ -120,6 +125,7 @@ async function Conteudo() {
               <span className="ml-auto">
                 <Selo tom={c.ativo ? "dourado" : "neutro"}>{c.ativo ? PERMISSAO[c.permissao] : "Desativado"}</Selo>
               </span>
+              {c.ativo && <LinkDeAcesso id={c.id} nome={c.nome} />}
             </li>
           ))}
         </ul>

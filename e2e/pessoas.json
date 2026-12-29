@@ -1,6 +1,7 @@
 [
   { "nome": "Coordenadora Teste", "apelido": "Coordenadora", "coordenador": { "usuario": "teste", "senha": "senha-do-teste-123", "permissao": "admin" } },
   { "nome": "Consulta Teste", "apelido": "Consulta", "coordenador": { "usuario": "consulta", "senha": "senha-do-teste-123", "permissao": "consulta" } },
+  { "nome": "Esquecido Teste", "apelido": "Esquecido", "coordenador": { "usuario": "esquecido", "senha": "senha-do-teste-123", "permissao": "escala" } },
   { "nome": "Marcos Teste", "apelido": "Marcos", "preferencias": { "escola-dominical": "gosta", "leitura": "pode" } },
   { "nome": "Pedro Teste", "apelido": "Pedro", "preferencias": { "abertura": "gosta", "leitura": "pode", "ceia": "pode" } },
   { "nome": "Tiago Teste", "apelido": "Tiago", "preferencias": { "abertura": "gosta", "ajudantes": "gosta" } },

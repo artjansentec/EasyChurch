@@ -168,7 +168,8 @@ O coordenador **encaminha** a resposta para a Comunidade. Passo a passo para lig
 
 ## Acesso
 
-- Esqueci a senha: só para administradores e só com o código de recuperação, que fica nas variáveis da Vercel (nunca no GitHub). Coordenadores comuns recebem senha nova do administrador.
+- Esqueci a senha: só para administradores e só com o código de recuperação, que fica nas variáveis da Vercel (nunca no GitHub). Coordenadores comuns recebem do administrador um link de acesso (ou uma senha nova).
+- **Link de acesso:** só o administrador gera, em Configurações › Coordenadores. Vale **24 horas** e **uma vez só**; gerar outro invalida o anterior. Quem abre cria uma senha nova e já entra (também tira o bloqueio por tentativas). Abrir a página não gasta o link (a prévia do WhatsApp abre o link sozinha); só gasta ao criar a senha. O banco guarda só o hash do token; o link nunca vai para o registro de atividades. Coordenador desativado não entra pelo link.
 - Evento pode ter **último dia** (vários dias). Aparece em todos os dias da Agenda; banner e mensagem mostram o período; lembretes contam do primeiro dia.
 - Pessoa escalada que marca a data como indisponível: a vaga fica marcada em Escala até alguém trocar; a geração automática nunca escala quem está indisponível.
 - Agenda: cada domingo com culto mostra quem marcou que não pode (só o nome, nunca o motivo; sem visitantes nem inativos). Escalado que não pode aparece em vermelho.

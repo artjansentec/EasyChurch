@@ -194,6 +194,26 @@ export const mensagensBot = pgTable("mensagens_bot", {
   recebidaEm: timestamp("recebida_em", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Link de acesso (o administrador gera para quem esqueceu a senha): vale uma vez só, por pouco tempo.
+ * Guarda só o hash SHA-256 do token; o link em si nunca fica no banco nem no registro de atividades.
+ */
+export const linksAcesso = pgTable(
+  "links_acesso",
+  {
+    id: serial("id").primaryKey(),
+    coordenadorId: integer("coordenador_id")
+      .notNull()
+      .references(() => coordenadores.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    criadoPor: integer("criado_por").references(() => coordenadores.id, { onDelete: "set null" }),
+    expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+    usadoEm: timestamp("usado_em", { withTimezone: true }),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index("links_acesso_coordenador_idx").on(t.coordenadorId)],
+);
+
 /** Checklist de "Próximos avisos": quem marcou como enviado e quando (src/lib/avisos.ts). */
 export const avisosEnviados = pgTable("avisos_enviados", {
   /** "escala:2027-01-10" ou "ev:12:7" (evento 12, 7 dias antes). */
