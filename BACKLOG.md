@@ -30,6 +30,7 @@ Legenda: ✅ feito · 🔨 em andamento · ⏳ a fazer · 🙋 depende de você 
 - ✅ Login com usuário e senha (hash scrypt; 5 erros bloqueiam por 15 minutos)
 - ✅ Primeiro administrador pelas variáveis `ADMIN_USUARIO`/`ADMIN_SENHA` (só enquanto não houver administrador)
 - ✅ Administrador cria coordenadores com usuário e senha; cada um troca a própria senha em Configurações
+- ✅ Link de acesso para quem esqueceu a senha (o administrador gera; vale 24 horas e uma vez só)
 - 🙋 Cadastrar as pessoas reais e as preferências
 - ✅ Ceia e Oferta sempre com a mesma pessoa (geração, falta, troca, edição e preferência numa linha só)
 - ✅ Cadastro de pessoa já com as preferências; ao salvar volta para a lista e o formulário novo vem vazio

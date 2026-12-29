@@ -1,8 +1,10 @@
 import "server-only";
 import { gravarConfig, lerConfig } from "@/db/repos/config";
 import * as repo from "@/db/repos/coordenadores";
+import * as links from "@/db/repos/links-acesso";
 import { criarPessoa } from "@/db/repos/pessoas";
 import { env } from "@/lib/env";
+import { hashDoToken, tokenComFormatoValido } from "@/lib/link-acesso";
 import { codigoDeRecuperacao, recuperacaoPermitida } from "@/lib/recuperacao";
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from "@/lib/senha";
 import { criarSessao } from "@/lib/session";
@@ -84,4 +86,27 @@ export async function recuperarSenha(usuarioDigitado: string, codigo: string, no
   await gravarConfig(CHAVE_LIMITE, "0|0");
   await criarSessao(c.id);
   return "ok";
+}
+
+// ——— Link de acesso (gerado pelo administrador) ———
+
+/** Para a página do link: de quem é, se ainda vale. */
+export async function donoDoLink(token: string) {
+  if (!tokenComFormatoValido(token)) return undefined;
+  return links.linkValido(hashDoToken(token));
+}
+
+/**
+ * Quem recebeu o link define a senha nova e já entra. O link é gasto na hora (uma vez só).
+ * Também tira o bloqueio por tentativas erradas.
+ */
+export async function entrarPeloLink(token: string, nova: string) {
+  if (!tokenComFormatoValido(token)) return undefined;
+  const coordenadorId = await links.usarLink(hashDoToken(token));
+  if (!coordenadorId) return undefined;
+  const c = await repo.coordenadorPorId(coordenadorId); // só ativos
+  if (!c) return undefined;
+  await repo.trocarSenha(c.id, await gerarHash(nova));
+  await criarSessao(c.id);
+  return c;
 }

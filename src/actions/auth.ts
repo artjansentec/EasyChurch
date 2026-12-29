@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ErroDeRegra } from "@/casos-de-uso/escala";
-import { entrar, recuperarSenha, trocarMinhaSenha } from "@/casos-de-uso/login";
+import { entrar, entrarPeloLink, recuperarSenha, trocarMinhaSenha } from "@/casos-de-uso/login";
 import { registrar, registrarSemRepetir } from "@/db/repos/atividades";
 import { exigirPermissao } from "@/lib/auth";
 import { SENHA_MINIMA } from "@/lib/senha";
@@ -61,6 +61,27 @@ export async function recuperarSenhaAction(_: EstadoRecuperar, form: FormData): 
     return { erro: "Usuário ou código de recuperação incorretos." };
   }
   await registrar(usuario, "acesso", "Recuperou a senha com o código de recuperação");
+  redirect("/");
+}
+
+export type EstadoLink = { erro?: string };
+
+/** Página do link de acesso: senha nova + entrar (useActionState). */
+export async function entrarPeloLinkAction(_: EstadoLink, form: FormData): Promise<EstadoLink> {
+  const token = String(form.get("token") ?? "").slice(0, 100);
+  const nova = String(form.get("nova") ?? "").slice(0, 200);
+  const repetida = String(form.get("repetida") ?? "").slice(0, 200);
+  if (nova.length < SENHA_MINIMA) return { erro: `A nova senha precisa ter ${SENHA_MINIMA} caracteres ou mais.` };
+  if (nova !== repetida) return { erro: "As duas senhas não são iguais." };
+  let c;
+  try {
+    c = await entrarPeloLink(token, nova);
+  } catch (e) {
+    console.error(e);
+    return { erro: "Não foi possível agora. Tente de novo." };
+  }
+  if (!c) return { erro: "Este link não vale mais. Peça um novo ao administrador." };
+  await registrar({ id: c.id, nome: c.nome }, "acesso", "Entrou pelo link de acesso e criou uma senha nova");
   redirect("/");
 }
 
