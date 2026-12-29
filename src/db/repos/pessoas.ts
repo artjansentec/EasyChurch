@@ -121,3 +121,28 @@ export async function listarPessoasComResumo(desde: DataISO, ate: DataISO, busca
     vezesRecentes: vezes.find((v) => v.pessoaId === p.id)?.total ?? 0,
   }));
 }
+
+/**
+ * Datas que não pode de pessoas ativas (sem visitantes) que cruzam o período.
+ * Nunca traz o motivo: só quem e quando.
+ */
+export async function indisponiveisEntre(inicio: DataISO, fim: DataISO) {
+  return db()
+    .select({
+      pessoaId: s.indisponibilidades.pessoaId,
+      inicio: s.indisponibilidades.inicio,
+      fim: s.indisponibilidades.fim,
+      nome: s.pessoas.nome,
+      apelido: s.pessoas.apelido,
+    })
+    .from(s.indisponibilidades)
+    .innerJoin(s.pessoas, eq(s.pessoas.id, s.indisponibilidades.pessoaId))
+    .where(
+      and(
+        lte(s.indisponibilidades.inicio, fim),
+        gte(s.indisponibilidades.fim, inicio),
+        eq(s.pessoas.ativo, true),
+        eq(s.pessoas.visitante, false),
+      ),
+    );
+}

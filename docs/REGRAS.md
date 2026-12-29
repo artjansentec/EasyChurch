@@ -171,6 +171,7 @@ O coordenador **encaminha** a resposta para a Comunidade. Passo a passo para lig
 - Esqueci a senha: só para administradores e só com o código de recuperação, que fica nas variáveis da Vercel (nunca no GitHub). Coordenadores comuns recebem senha nova do administrador.
 - Evento pode ter **último dia** (vários dias). Aparece em todos os dias da Agenda; banner e mensagem mostram o período; lembretes contam do primeiro dia.
 - Pessoa escalada que marca a data como indisponível: a vaga fica marcada em Escala até alguém trocar; a geração automática nunca escala quem está indisponível.
+- Agenda: cada domingo com culto mostra quem marcou que não pode (só o nome, nunca o motivo; sem visitantes nem inativos). Escalado que não pode aparece em vermelho.
 - Evento que se repete: cada data é um evento com o mesmo `serie_id`. "Todo mês no dia 31" pula os meses sem dia 31; "5º sábado" vira "último sábado do mês". Sem data final, gera um ano (máx. 60 datas).
 - Aniversário: opcional, só "MM-DD" (sem ano), guardado no banco. Visitantes não entram na lista. Nomes nunca no banner (a rota da imagem é pública), só no texto.
 - Cópia dos dados (/api/exportar): só administrador, sem senhas/hash nem bloqueios; o arquivo tem dados pessoais e nunca vai para o GitHub.
