@@ -9,6 +9,8 @@ import { Banner } from "@/components/banner";
 import { BotaoLink, Cabecalho, Carregando, Cartao, classeBotao, cx, Rotulo } from "@/components/ui";
 import { IGREJA } from "@/config/igreja";
 import { escaladosComFuncao } from "@/db/repos/escala";
+import { indisponiveisEntre } from "@/db/repos/pessoas";
+import { quemNaoPodeEm } from "@/domain/escala/conflitos";
 import { buscarEvento, contarDaSerie, listarEventos } from "@/db/repos/eventos";
 import { ehRepeticao, rotuloDaRepeticao } from "@/lib/repeticao";
 import { juntarNomes } from "@/domain/mensagem/escala";
@@ -68,20 +70,28 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
   const inicioGrade = somarDias(inicioMes, -paraData(inicioMes).getUTCDay());
   const fimGrade = somarDias(fimMes, 6 - paraData(fimMes).getUTCDay());
 
-  const [domingos, eventosMes, proximosEventos, escalados, emUso] = await Promise.all([
+  const [domingos, eventosMes, proximosEventos, escalados, emUso, indisponiveis] = await Promise.all([
     resumoDoMes(mes),
     listarEventos(new Date(`${inicioGrade}T00:00:00-03:00`), new Date(`${somarDias(fimGrade, 1)}T00:00:00-03:00`)),
     listarEventos(new Date(`${hoje}T00:00:00-03:00`), new Date(`${somarDias(hoje, 120)}T00:00:00-03:00`)),
     escaladosComFuncao(inicioGrade, fimGrade),
     fundosEmUso(),
+    indisponiveisEntre(inicioGrade, fimGrade),
   ]);
 
+  // Quem marcou que não pode no domingo (sem o motivo, que nem é mostrado).
+  const naoPodeNoDia = (d: string) => quemNaoPodeEm(indisponiveis, d);
+  const textoNaoPode = (d: string) => juntarNomes(naoPodeNoDia(d).map((p) => p.apelido || p.nome));
+
   // Quem está em cada domingo, uma linha por função (Ajudantes juntam os dois nomes).
+  // `naoPode`: alguém da linha marcou depois que não pode nesse dia.
   const escalaDoDia = (d: string) => {
-    const linhas = new Map<number, { emoji: string; funcao: string; nomes: string[] }>();
+    const ausentes = new Set(naoPodeNoDia(d).map((p) => p.pessoaId));
+    const linhas = new Map<number, { emoji: string; funcao: string; nomes: string[]; naoPode: boolean }>();
     for (const e of escalados.filter((x) => x.data === d)) {
-      const l = linhas.get(e.funcaoId) ?? { emoji: e.emoji, funcao: e.funcao, nomes: [] };
+      const l = linhas.get(e.funcaoId) ?? { emoji: e.emoji, funcao: e.funcao, nomes: [], naoPode: false };
       l.nomes.push(e.apelido || e.nome);
+      if (e.pessoaId !== null && ausentes.has(e.pessoaId)) l.naoPode = true;
       linhas.set(e.funcaoId, l);
     }
     return [...linhas.values()].map((l) => ({ ...l, texto: juntarNomes(l.nomes) }));
@@ -282,12 +292,18 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                         ) : (
                           <ul className="mt-1.5 grid gap-0.5 text-xs">
                             {pessoas.map((p) => (
-                              <li key={p.funcao}>
-                                <span aria-hidden>{p.emoji}</span> <span className="text-suave">{p.funcao}:</span>{" "}
+                              <li key={p.funcao} className={cx(p.naoPode && "text-vermelho")}>
+                                <span aria-hidden>{p.emoji}</span> <span className={cx(!p.naoPode && "text-suave")}>{p.funcao}:</span>{" "}
                                 <span className="font-bold">{p.texto}</span>
+                                {p.naoPode && <span className="font-bold"> · não pode</span>}
                               </li>
                             ))}
                           </ul>
+                        )}
+                        {item.d.status !== "sem_culto" && naoPodeNoDia(item.data).length > 0 && (
+                          <p className="mt-1.5 text-xs text-suave">
+                            <span aria-hidden>🚫</span> Não pode: <span className="font-bold">{textoNaoPode(item.data)}</span>
+                          </p>
                         )}
                         {item.d.status === "incompleta" && (
                           <p className="mt-1 text-xs font-bold text-vermelho">
@@ -350,12 +366,21 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/agenda">["
                       </span>
                       <ul className="grid gap-px text-[11px] leading-tight">
                         {escalaDoDia(d).map((p) => (
-                          <li key={p.funcao} title={`${p.funcao}: ${p.texto}`} className="break-words">
+                          <li
+                            key={p.funcao}
+                            title={`${p.funcao}: ${p.texto}${p.naoPode ? " (não pode)" : ""}`}
+                            className={cx("break-words", p.naoPode && "font-bold text-vermelho line-through")}
+                          >
                             <span aria-hidden>{p.emoji}</span> {p.texto}
                           </li>
                         ))}
                       </ul>
                     </Link>
+                  )}
+                  {domingo && domingo.status !== "sem_culto" && naoPodeNoDia(d).length > 0 && (
+                    <span title={`Não pode neste domingo: ${textoNaoPode(d)}`} className="text-[11px] leading-tight text-suave break-words">
+                      <span aria-hidden>🚫</span> Não pode: <span className="font-bold">{textoNaoPode(d)}</span>
+                    </span>
                   )}
                   {domingo?.status === "sem_culto" && <span className="rounded-md bg-fundo px-1.5 py-0.5 text-suave">Sem culto</span>}
                   {evs.map((e) =>
