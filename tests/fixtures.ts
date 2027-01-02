@@ -23,12 +23,12 @@ export const FUNCOES: Funcao[] = [
 ];
 
 export const COMBINACOES: Combinacao[] = [
-  { funcaoA: F.ceia, funcaoB: F.leitura, frequencia: "comum" },
+  { funcaoA: F.ajudantes, funcaoB: F.leitura, frequencia: "comum" },
+  { funcaoA: F.ceia, funcaoB: F.leitura, frequencia: "rara" },
   { funcaoA: F.abertura, funcaoB: F.ceia, frequencia: "permitida" },
   { funcaoA: F.abertura, funcaoB: F.ajudantes, frequencia: "permitida" },
   { funcaoA: F.abertura, funcaoB: F.leitura, frequencia: "permitida" },
   { funcaoA: F.abertura, funcaoB: F.canticos, frequencia: "permitida" },
-  { funcaoA: F.ajudantes, funcaoB: F.leitura, frequencia: "permitida" },
   { funcaoA: F.ed, funcaoB: F.mensagem, frequencia: "rara" },
 ];
 

@@ -22,7 +22,7 @@ Regras escritas de forma simples. Quando algo mudar, muda aqui primeiro e depois
 - Quem dá a **Escola Dominical** normalmente faz só isso.
 - Quem traz a **Mensagem** não pega outra função. A única exceção, rara, é juntar com a Escola Dominical.
 - **Ceia e Oferta andam juntas:** quem faz a Ceia faz a Oferta no mesmo domingo.
-  - Na escala e nas combinações, as duas contam como **uma função só** (ex.: Leitura + Ceia e Oferta é a combinação comum).
+  - Na escala e nas combinações, as duas contam como **uma função só** (ex.: Leitura + Ceia e Oferta).
   - A preferência é uma só ("Ceia e Oferta"). Falta, troca, edição e trava valem para as duas ao mesmo tempo.
   - Na carga equilibrada, um domingo de Ceia e Oferta conta uma vez.
 
@@ -66,12 +66,12 @@ A escala pode ser **editada à mão** depois de gerada.
 
 | Combinação | Frequência |
 |---|---|
-| Leitura + Ceia | comum |
-| Abertura + Ceia | permitida |
+| Ajudantes + Leitura | comum |
+| Abertura + Ceia e Oferta | permitida |
 | Abertura + Ajudantes | permitida |
 | Abertura + Leitura | permitida |
 | Abertura + Cânticos | permitida |
-| Ajudantes + Leitura | permitida |
+| Leitura + Ceia e Oferta | rara |
 | Escola Dominical + Mensagem | rara |
 
 Qualquer outra combinação **não é permitida**.

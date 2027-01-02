@@ -36,7 +36,7 @@ describe("Ceia e Oferta juntas", () => {
     }
   });
 
-  it("Ceia e Oferta contam como uma função: dá para somar a Leitura (combinação comum)", () => {
+  it("Ceia e Oferta contam como uma função: dá para somar a Leitura (combinação rara)", () => {
     const ctx = contexto({ Joao: { ceia: "gosta", oferta: "gosta", leitura: "gosta" } });
     const { escalacoes } = gerarEscala({ datas: [DOMINGO], contexto: ctx, existentes: [], historico: [] });
     const doJoao = escalacoes.filter((e) => e.pessoaId === ctx.id("Joao")).map((e) => e.funcaoId);

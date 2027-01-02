@@ -18,12 +18,13 @@ const FUNCOES = [
 ];
 
 const COMBINACOES: [string, string, "comum" | "permitida" | "rara"][] = [
-  ["leitura", "ceia", "comum"],
+  // Ceia aqui é "Ceia e Oferta": a Oferta segue a Ceia (mesma pessoa).
+  ["ajudantes", "leitura", "comum"],
+  ["leitura", "ceia", "rara"],
   ["abertura", "ceia", "permitida"],
   ["abertura", "ajudantes", "permitida"],
   ["abertura", "leitura", "permitida"],
   ["abertura", "canticos", "permitida"],
-  ["ajudantes", "leitura", "permitida"],
   ["escola-dominical", "mensagem", "rara"],
 ];
 

@@ -60,6 +60,19 @@ describe("gerarEscala", () => {
     const { escalacoes, alertas } = gerarEscala({ datas: [DOMINGO], contexto: ctx, existentes: [], historico: [] });
     expect(escalacoes.find((e) => e.funcaoId === F.ceia)!.pessoaId).toBe(ctx.id("Joao"));
     expect(escalacoes.find((e) => e.funcaoId === F.leitura)!.pessoaId).toBe(ctx.id("Joao"));
+    expect(alertas).toContainEqual(expect.objectContaining({ tipo: "combinacao_usada", detalhe: "rara" }));
+  });
+
+  it("para juntar Leitura, prefere quem está nos Ajudantes (comum) a quem está na Ceia e Oferta (rara)", () => {
+    const ctx = contexto({
+      Ana: { ceia: "gosta", oferta: "gosta", leitura: "gosta" },
+      Bia: { ajudantes: "gosta", leitura: "pode" },
+      Caio: { ajudantes: "gosta" },
+    });
+    const { escalacoes, alertas } = gerarEscala({ datas: [DOMINGO], contexto: ctx, existentes: [], historico: [] });
+    const leitura = escalacoes.find((e) => e.funcaoId === F.leitura)!;
+    expect(leitura.pessoaId).toBe(ctx.id("Bia"));
+    expect(escalacoes.find((e) => e.funcaoId === F.ceia)!.pessoaId).toBe(ctx.id("Ana"));
     expect(alertas).toContainEqual(expect.objectContaining({ tipo: "combinacao_usada", detalhe: "comum" }));
   });
 
