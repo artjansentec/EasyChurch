@@ -21,10 +21,12 @@ Regras escritas de forma simples. Quando algo mudar, muda aqui primeiro e depois
 - Nomes usados no dia a dia: **apresentação** = Abertura, **louvor** = Cânticos, **bandeja** = Ajudantes.
 - Quem dá a **Escola Dominical** normalmente faz só isso.
 - Quem traz a **Mensagem** não pega outra função. A única exceção, rara, é juntar com a Escola Dominical.
-- **Ceia e Oferta andam juntas:** quem faz a Ceia faz a Oferta no mesmo domingo.
+- **Ceia e Oferta andam juntas (padrão):** quem faz a Ceia faz a Oferta no mesmo domingo. É a configuração **"Quem faz a Ceia também faz a Oferta"**, em Configurações (só administrador), que vem ligada.
   - Na escala e nas combinações, as duas contam como **uma função só** (ex.: Leitura + Ceia e Oferta).
   - A preferência é uma só ("Ceia e Oferta"). Falta, troca, edição e trava valem para as duas ao mesmo tempo.
   - Na carga equilibrada, um domingo de Ceia e Oferta conta uma vez.
+  - **Desligada:** Ceia e Oferta viram duas funções, cada uma com sua preferência, linha na escala e backup. Podem ser pessoas diferentes; a geração prefere pessoas diferentes e só junta as duas quando falta gente (combinação Ceia + Oferta, permitida). As escalas já feitas não mudam (use "Refazer este domingo" ou "Gerar próximos meses").
+  - **Ligar de novo:** a preferência de Oferta volta a ser a da Ceia, e nos próximos domingos a Oferta passa para a pessoa e o backup da Ceia.
 
 ## 2. Pessoas e preferências
 
@@ -72,6 +74,7 @@ A escala pode ser **editada à mão** depois de gerada.
 | Abertura + Leitura | permitida |
 | Abertura + Cânticos | permitida |
 | Leitura + Ceia e Oferta | rara |
+| Ceia + Oferta (só com elas separadas) | permitida |
 | Escola Dominical + Mensagem | rara |
 
 Qualquer outra combinação **não é permitida**.

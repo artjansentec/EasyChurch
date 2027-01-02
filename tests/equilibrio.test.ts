@@ -3,7 +3,7 @@ import { calcularEquilibrio } from "@/domain/escala/equilibrio";
 import type { Escalacao, Funcao, Pessoa } from "@/domain/tipos";
 
 const f = (id: number, slug: string): Funcao => ({ id, slug, nome: slug, emoji: "", qtdPorDomingo: 1, ordem: id });
-const funcoes = [f(1, "abertura"), f(2, "ceia"), f(3, "oferta"), f(4, "leitura")];
+const funcoes = [f(1, "abertura"), f(2, "ceia"), { ...f(3, "oferta"), segue: 2 }, f(4, "leitura")];
 const p = (id: number, extra: Partial<Pessoa> = {}): Pessoa => ({ id, nome: `P${id}`, apelido: `P${id}`, ativo: true, ...extra });
 const e = (data: string, funcaoId: number, pessoaId: number, backupPessoaId: number | null = null): Escalacao => ({
   data, funcaoId, vaga: 1, pessoaId, backupPessoaId, origem: "auto", travada: false,

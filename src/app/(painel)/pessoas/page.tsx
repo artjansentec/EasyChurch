@@ -17,7 +17,7 @@ export default function PaginaPessoas(props: PageProps<"/pessoas">) {
   );
 }
 
-const ABREVIADO: Record<string, string> = { "escola-dominical": "Esc. Dominical", ceia: "Ceia e Oferta" };
+const ABREVIADO: Record<string, string> = { "escola-dominical": "Esc. Dominical" };
 
 async function Conteudo({ searchParams }: { searchParams: PageProps<"/pessoas">["searchParams"] }) {
   const usuario = await exigirLogin();
@@ -28,7 +28,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/pessoas">[
     listarFuncoes(),
     listarPessoasComResumo(somarDias(hoje, -60), hoje, termo || undefined),
   ]);
-  // Ceia e Oferta aparecem numa coluna só: quem faz uma faz a outra.
+  // Com "Ceia e Oferta juntas" (Configurações), as duas aparecem numa coluna só.
   const grupos = agruparFuncoes(todasFuncoes);
   const ativas = pessoas.filter((p) => p.ativo).length;
   const podeEditar = temPermissao(usuario, "escala");

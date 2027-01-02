@@ -3,7 +3,7 @@ import { domingosEntre } from "@/domain/datas";
 import { HistoricoCarga } from "@/domain/escala/carga";
 import { avaliarEdicao } from "@/domain/escala/editar";
 import { gerarEscala } from "@/domain/escala/gerar";
-import { agruparFuncoes, grupoDa } from "@/domain/escala/juntas";
+import { agruparFuncoes, aplicarJuntas, ceiaOfertaJuntas, grupoDa, mapaSeguidoras } from "@/domain/escala/juntas";
 import { opcoesDeTroca, substituir } from "@/domain/escala/substituir";
 import { contexto, F, FUNCOES, igrejaCompleta } from "./fixtures";
 
@@ -107,5 +107,32 @@ describe("Ceia e Oferta juntas", () => {
     const ceia = doDia.find((e) => e.funcaoId === F.ceia)!;
     const alertas = avaliarEdicao({ escalacao: ceia, novaPessoaId: ceia.pessoaId!, doDia, contexto: ctx });
     expect(alertas).toEqual([]);
+  });
+});
+
+describe("Ceia e Oferta separadas (configuração desligada)", () => {
+  it("a configuração vem ligada por padrão; só \"0\" desliga", () => {
+    expect(ceiaOfertaJuntas(undefined)).toBe(true);
+    expect(ceiaOfertaJuntas("1")).toBe(true);
+    expect(ceiaOfertaJuntas("0")).toBe(false);
+  });
+
+  it("desligada, cada uma é uma função com linha própria", () => {
+    const separadas = aplicarJuntas(FUNCOES, false);
+    expect(mapaSeguidoras(separadas).size).toBe(0);
+    expect(agruparFuncoes(separadas)).toHaveLength(8);
+    expect(grupoDa(separadas, F.oferta)?.nome).toBe("Oferta");
+    // Ligar de novo volta a juntar.
+    expect(mapaSeguidoras(aplicarJuntas(separadas, true)).get(F.oferta)).toBe(F.ceia);
+  });
+
+  it("a geração escala pessoas diferentes na Ceia e na Oferta quando há gente", () => {
+    const ctx = { ...igrejaCompleta(), funcoes: aplicarJuntas(FUNCOES, false) };
+    const { escalacoes } = gerarEscala({ datas: [DOMINGO], contexto: ctx, existentes: [], historico: [] });
+    const ceia = escalacoes.find((e) => e.funcaoId === F.ceia)!;
+    const oferta = escalacoes.find((e) => e.funcaoId === F.oferta)!;
+    expect(ceia.pessoaId).not.toBeNull();
+    expect(oferta.pessoaId).not.toBeNull();
+    expect(oferta.pessoaId).not.toBe(ceia.pessoaId);
   });
 });

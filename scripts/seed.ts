@@ -5,6 +5,8 @@ config({ path: ".env.local" });
 
 import { sql } from "drizzle-orm";
 import { db, schema as s } from "../src/db/client";
+import { sincronizarPreferenciasDaOferta } from "../src/db/repos/ceia-oferta";
+import { CHAVE_CEIA_OFERTA_JUNTAS, ceiaOfertaJuntas } from "../src/domain/escala/juntas";
 
 const FUNCOES = [
   { slug: "escola-dominical", nome: "Escola Dominical", emoji: "📚", qtdPorDomingo: 1, ordem: 1 },
@@ -26,6 +28,8 @@ const COMBINACOES: [string, string, "comum" | "permitida" | "rara"][] = [
   ["abertura", "leitura", "permitida"],
   ["abertura", "canticos", "permitida"],
   ["escola-dominical", "mensagem", "rara"],
+  // Só vale com "Ceia e Oferta" separadas (com elas juntas, a Oferta segue a Ceia e não conta como outra função).
+  ["ceia", "oferta", "permitida"],
 ];
 
 async function main() {
@@ -51,16 +55,9 @@ async function main() {
   await d.delete(s.combinacoes);
   await d.insert(s.combinacoes).values(linhas);
 
-  // Ceia e Oferta andam juntas (REGRAS.md, seção 1): a preferência da Oferta é sempre a da Ceia.
-  const [ceia, oferta] = [ids.get("ceia")!, ids.get("oferta")!];
-  await d.execute(sql`
-    delete from preferencias p
-    where p.funcao_id = ${oferta}
-      and not exists (select 1 from preferencias c where c.funcao_id = ${ceia} and c.pessoa_id = p.pessoa_id)`);
-  await d.execute(sql`
-    insert into preferencias (pessoa_id, funcao_id, nivel)
-    select pessoa_id, ${oferta}, nivel from preferencias where funcao_id = ${ceia}
-    on conflict (pessoa_id, funcao_id) do update set nivel = excluded.nivel`);
+  // Ceia e Oferta juntas (padrão): a preferência da Oferta é sempre a da Ceia. Separadas: cada uma tem a sua.
+  const [cfg] = await d.select().from(s.config).where(sql`${s.config.chave} = ${CHAVE_CEIA_OFERTA_JUNTAS}`);
+  if (ceiaOfertaJuntas(cfg?.valor)) await sincronizarPreferenciasDaOferta();
 
   console.log(`✅ ${FUNCOES.length} funções e ${linhas.length} combinações gravadas.`);
 }
