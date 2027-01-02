@@ -2,9 +2,17 @@ import { and, asc, eq, gte, isNotNull, lt } from "drizzle-orm";
 import { somarDias } from "@/domain/datas";
 import type { Atribuicao } from "@/domain/escala/carga";
 import type { Contexto, DataISO, Funcao } from "@/domain/tipos";
+import { aplicarJuntas, CHAVE_CEIA_OFERTA_JUNTAS, ceiaOfertaJuntas } from "@/domain/escala/juntas";
 import { db, schema as s } from "../client";
+import { lerConfig } from "./config";
 
+/** Funções ativas, já com a configuração "Ceia e Oferta juntas" aplicada. */
 export async function listarFuncoes(): Promise<Funcao[]> {
+  const [funcoes, juntas] = await Promise.all([listarFuncoesDoBanco(), lerConfig(CHAVE_CEIA_OFERTA_JUNTAS)]);
+  return aplicarJuntas(funcoes, ceiaOfertaJuntas(juntas));
+}
+
+async function listarFuncoesDoBanco(): Promise<Funcao[]> {
   return db()
     .select({
       id: s.funcoes.id,

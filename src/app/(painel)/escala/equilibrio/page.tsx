@@ -58,7 +58,8 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/escala/equ
         ))}
       </nav>
       <p className="mt-3 text-sm text-suave">
-        Média de {media.toFixed(1).replace(".", ",")} vezes por pessoa ativa. Ceia e Oferta contam uma vez só.
+        Média de {media.toFixed(1).replace(".", ",")} vezes por pessoa ativa.
+        {grupos.some((g) => g.ids.length > 1) && " Ceia e Oferta contam uma vez só."}
       </p>
 
       <Cartao className="mt-4 overflow-x-auto p-0">

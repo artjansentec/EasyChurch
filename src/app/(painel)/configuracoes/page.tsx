@@ -7,6 +7,9 @@ import { exigirLogin, temPermissao } from "@/lib/auth";
 import { botConfigurado } from "@/integracoes/whatsapp";
 import { env } from "@/lib/env";
 import { codigoFraco } from "@/lib/recuperacao";
+import { lerConfig } from "@/db/repos/config";
+import { CHAVE_CEIA_OFERTA_JUNTAS, ceiaOfertaJuntas } from "@/domain/escala/juntas";
+import { CeiaOferta } from "./ceia-oferta";
 import { FormCoordenador } from "./form-coordenador";
 import { FormMinhaSenha } from "./minha-senha";
 
@@ -39,13 +42,21 @@ async function Conteudo() {
       </div>
     );
   }
-  const [coordenadores, pessoas] = await Promise.all([listarCoordenadores(), listarPessoas()]);
+  const [coordenadores, pessoas, juntas] = await Promise.all([
+    listarCoordenadores(),
+    listarPessoas(),
+    lerConfig(CHAVE_CEIA_OFERTA_JUNTAS),
+  ]);
   const comTelefone = coordenadores.filter((c) => c.ativo && c.telefoneWhatsapp).length;
 
   return (
     <div className="max-w-3xl">
       <Cabecalho titulo="Configurações" subtitulo="Sua senha e quem entra no painel" />
       {minhaSenha}
+      <Cartao className="mt-6 p-5">
+        <h2 className="font-bold">Ceia e Oferta</h2>
+        <CeiaOferta juntas={ceiaOfertaJuntas(juntas)} />
+      </Cartao>
       {codigoFraco(env()) && (
         <Cartao className="mt-6 border-dourado bg-dourado-claro/40 p-5">
           <h2 className="font-bold">Proteja o “Esqueci a senha”</h2>

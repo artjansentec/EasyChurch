@@ -17,18 +17,19 @@ export const FUNCOES: Funcao[] = [
   { id: F.canticos, slug: "canticos", nome: "Cânticos", emoji: "🎶", qtdPorDomingo: 1, ordem: 3 },
   { id: F.ceia, slug: "ceia", nome: "Ceia", emoji: "🍞", qtdPorDomingo: 1, ordem: 4 },
   { id: F.ajudantes, slug: "ajudantes", nome: "Ajudantes", emoji: "🤝", qtdPorDomingo: 2, ordem: 5 },
-  { id: F.oferta, slug: "oferta", nome: "Oferta", emoji: "💰", qtdPorDomingo: 1, ordem: 6 },
+  // Padrão: Oferta segue a Ceia (configuração "Ceia e Oferta juntas" ligada).
+  { id: F.oferta, slug: "oferta", nome: "Oferta", emoji: "💰", qtdPorDomingo: 1, ordem: 6, segue: F.ceia },
   { id: F.leitura, slug: "leitura", nome: "Leitura", emoji: "📜", qtdPorDomingo: 1, ordem: 7 },
   { id: F.mensagem, slug: "mensagem", nome: "Mensagem", emoji: "✝️", qtdPorDomingo: 1, ordem: 8 },
 ];
 
 export const COMBINACOES: Combinacao[] = [
-  { funcaoA: F.ceia, funcaoB: F.leitura, frequencia: "comum" },
+  { funcaoA: F.ajudantes, funcaoB: F.leitura, frequencia: "comum" },
+  { funcaoA: F.ceia, funcaoB: F.leitura, frequencia: "rara" },
   { funcaoA: F.abertura, funcaoB: F.ceia, frequencia: "permitida" },
   { funcaoA: F.abertura, funcaoB: F.ajudantes, frequencia: "permitida" },
   { funcaoA: F.abertura, funcaoB: F.leitura, frequencia: "permitida" },
   { funcaoA: F.abertura, funcaoB: F.canticos, frequencia: "permitida" },
-  { funcaoA: F.ajudantes, funcaoB: F.leitura, frequencia: "permitida" },
   { funcaoA: F.ed, funcaoB: F.mensagem, frequencia: "rara" },
 ];
 

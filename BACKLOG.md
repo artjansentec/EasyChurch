@@ -86,6 +86,7 @@ Ideias levantadas em 21/12/2026. Cada uma tem contexto e "pronto quando" na issu
 **Agenda**
 - ✅ [#7](https://github.com/artjansentec/EasyChurch/issues/7) Eventos de vários dias (acampamento, viagem)
 - ✅ [#8](https://github.com/artjansentec/EasyChurch/issues/8) Eventos que se repetem (ex.: liga de jovens todo sábado)
+- ✅ Configuração "Quem faz a Ceia também faz a Oferta" (padrão ligado; desligada, podem ser pessoas diferentes)
 - ✅ Calendário mostra quem não pode em cada domingo (e o escalado que não pode em vermelho)
 
 **Avisos e banners**

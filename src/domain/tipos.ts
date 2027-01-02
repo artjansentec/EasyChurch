@@ -15,6 +15,8 @@ export interface Funcao {
   emoji: string;
   qtdPorDomingo: number;
   ordem: number;
+  /** Id da função que esta acompanha (mesma pessoa), ex.: Oferta → Ceia. Vem da configuração "Ceia e Oferta juntas". */
+  segue?: number;
 }
 
 export interface Pessoa {

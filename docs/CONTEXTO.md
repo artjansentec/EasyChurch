@@ -68,7 +68,7 @@ Ainda **não há cadastro de preferências**. As pessoas que aparecem no exemplo
 
 | Combinação | Frequência |
 |---|---|
-| Leitura + Ceia | **muito comum** |
+| Leitura + Ceia e Oferta | rara (mudou em 01/01/2027; antes era "muito comum") |
 | Abertura ("apresentação") + Ceia | permitida |
 | Abertura + Ajudante ("bandeja") | permitida |
 | Abertura + Leitura | permitida |
@@ -79,6 +79,8 @@ Ainda **não há cadastro de preferências**. As pessoas que aparecem no exemplo
 Regra proposta: o sistema **prefere uma função por pessoa** e só usa as combinações quando faltar gente.
 
 > **Atualização (17/12/2026, Claude Code):** confirmado que apresentação = Abertura, louvor = Cânticos e bandeja = Ajudantes; **Oferta é função separada com 1 pessoa**; **Ajudantes + Leitura é permitido** (o João do exemplo é a mesma pessoa); **quem traz a Mensagem não pega outra função** (só a rara Escola Dominical). Tudo isso já está no `docs/REGRAS.md`. Seguem pendentes os coordenadores e se a Oferta pode ser combinada.
+
+> **Atualização (01/01/2027):** **Ajudantes + Leitura passou a ser a combinação comum**, e **Leitura + Ceia e Oferta ficou rara**. Ceia sempre quer dizer Ceia e Oferta (mesma pessoa).
 
 ### Ainda sem confirmação (perguntado e não respondido)
 
